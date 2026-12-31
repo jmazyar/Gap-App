@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#17694a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<title>گپ</title>
+</head>
+<body>
+<section id="join" hidden>
+  <h1 data-t="app"></h1>
+  <p id="joinText"></p>
+  <label id="nameBox"><span data-t="name"></span><input id="name" maxlength="30" autocomplete="given-name"></label>
+  <button class="main" id="go"></button>
+  <button class="lang"></button>
+</section>
+<section id="chat" hidden>
+  <header>
+    <div><h1 data-t="app"></h1><small id="state" role="status"></small></div>
+    <button class="main" id="callBtn" data-t="call"></button>
+    <button id="menuBtn" data-l="menu">⋮</button>
+  </header>
+  <button id="notify" data-t="notify" hidden></button>
+  <ol id="msgs" aria-live="polite"></ol>
+  <form id="form">
+    <textarea id="text" rows="1" maxlength="4000" dir="auto" data-p="write"></textarea>
+    <button class="main" id="send" data-t="send"></button>
+  </form>
+</section>
+<section id="call" hidden>
+  <video id="rv" autoplay playsinline muted hidden></video>
+  <video id="lv" autoplay playsinline muted hidden></video>
+  <audio id="ra" autoplay></audio>
+  <div id="who"><h2 id="peer"></h2><p id="cs" role="status"></p><small id="stats"></small></div>
+  <nav>
+    <button id="yes" class="main" data-t="answer"></button>
+    <button id="mute" aria-pressed="false" data-t="mute"></button>
+    <button id="cam" aria-pressed="false" data-t="camera"></button>
+    <button id="flip" data-t="flip"></button>
+    <button id="no" class="red"></button>
+  </nav>
+</section>
+<dialog id="menu">
+  <h2 data-t="members"></h2>
+  <ul id="members"></ul>
+  <button id="invite" data-t="invite"></button>
+  <p data-t="inviteWarn"></p>
+  <button id="renew" data-t="renew"></button>
+  <a class="btn" href="test.html" data-t="test"></a>
+  <button class="lang"></button>
+  <button id="code" data-t="code"></button>
+  <button id="leave" class="redtext" data-t="leave"></button>
+  <button class="main" id="close" data-t="close"></button>
+</dialog>
+<p id="toast" role="alert" hidden></p>
+<script src="config.js"></script>
+<script src="net.js"></script>
+<script src="call.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

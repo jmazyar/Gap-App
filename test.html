@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>تست اتصال</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f4;--card:#fff;--fg:#1b211d;--mut:#5c665f;--line:#dde2dd;--acc:#17694a;--accfg:#fff;--ok:#17694a;--bad:#b3261e;--warn:#8a5a00}
+@media(prefers-color-scheme:dark){:root{--bg:#121613;--card:#1c221e;--fg:#e8ece8;--mut:#a0aba3;--line:#303832;--acc:#7fd1ab;--accfg:#0c2419;--ok:#7fd1ab;--bad:#ffb4ab;--warn:#f0c26b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:1.4rem;margin:8px 0}
+p{color:var(--mut);margin:8px 0 16px}
+button{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);min-height:48px;padding:8px 16px}
+button:disabled{opacity:.55}
+.main{width:100%;background:var(--acc);color:var(--accfg);border:0;font-weight:600}
+ul{list-style:none;margin:16px 0;padding:0 14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+li:first-child{border:0}
+li b{font-weight:600;text-align:end}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.wait{color:var(--mut)}
+#msg{min-height:1.6em}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="title"></h1><button id="lang"></button></header>
+<p id="intro"></p>
+<button class="main" id="start"></button>
+<ul id="list"></ul>
+<button class="main" id="share" hidden></button>
+<p id="msg" role="status"></p>
+</main>
+<script src="config.js"></script>
+<script>
+'use strict';
+const T={
+fa:{title:'تست اتصال',intro:'دکمه را بزنید و اجازهٔ میکروفون و دوربین را بدهید. حدود یک تا دو دقیقه طول می‌کشد و کمتر از ۱ مگابایت مصرف دارد. هیچ صدا یا تصویری ضبط یا ارسال نمی‌شود.',start:'شروع تست',running:'در حال تست…',again:'تست دوباره',share:'فرستادن نتیجه',done:'تمام شد. لطفاً نتیجه را بفرستید.',copied:'نتیجه کپی شد. آن را در پیام بچسبانید.',select:'لطفاً از صفحه عکس بگیرید و بفرستید.',other:'English',ok:'خوب',bad:'کار نکرد',
+mic:'میکروفون',cam:'دوربین',down:'سرعت دریافت',up:'سرعت ارسال',worker:'سرور پیام ۱',ntfy:'سرور پیام ۲',stun:'تماس مستقیم',udp:'رله ۱',tcp:'رله ۲',tls:'رله ۳'},
+en:{title:'Connection test',intro:'Tap the button and allow the microphone and camera. It takes a minute or two and uses less than 1 MB. No sound or picture is recorded or sent.',start:'Start test',running:'Testing…',again:'Test again',share:'Send result',done:'Finished. Please send the result.',copied:'Result copied. Paste it into a message.',select:'Please take a screenshot and send it.',other:'فارسی',ok:'OK',bad:'Failed',
+mic:'Microphone',cam:'Camera',down:'Download speed',up:'Upload speed',worker:'Message server 1',ntfy:'Message server 2',stun:'Direct call',udp:'Relay 1',tcp:'Relay 2',tls:'Relay 3'}};
+// Technical names used in the shared report.
+const NAMES={mic:'Microphone',cam:'Camera',down:'Download (GitHub Pages)',up:'Upload (Cloudflare)',worker:'Worker',ntfy:'ntfy.sh',stun:'STUN (UDP)',udp:'TURN UDP 3478',tcp:'TURN TCP 80',tls:'TURN TLS 443'};
+const $=id=>document.getElementById(id);
+let lang='fa',state='idle',results={};
+
+async function media(kind){
+  const s=await navigator.mediaDevices.getUserMedia({[kind]:true});
+  s.getTracks().forEach(t=>t.stop());
+  return {s:'ok'};
+}
+async function reach(url,opt={}){
+  const t=performance.now();
+  await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000),...opt});
+  return {s:'ok',v:Math.round(performance.now()-t)+' ms'};
+}
+const rate=(bytes,ms)=>{const k=Math.round(bytes*8/ms);return {s:k>=150?'ok':k>=40?'warn':'bad',v:k+' kbps'}};
+// Stops after 15 s and reports the speed so far, so slow links still give a number.
+async function download(){
+  const c=new AbortController(),t=performance.now(),timer=setTimeout(()=>c.abort(),15000);
+  let n=0;
+  try{
+    const r=await fetch('speed.bin?'+Date.now(),{cache:'no-store',signal:c.signal});
+    if(!r.ok)throw Error('HTTP '+r.status);
+    const rd=r.body.getReader();
+    for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length}
+  }catch(e){if(!n)throw e}finally{clearTimeout(timer)}
+  return rate(n,Math.max(1,performance.now()-t));
+}
+async function upload(){
+  const n=60000,t=performance.now();
+  const r=await fetch('https://speed.cloudflare.com/__up',{method:'POST',body:'x'.repeat(n),signal:AbortSignal.timeout(20000)});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  return rate(n,performance.now()-t);
+}
+function ice(server,relay,check){
+  return new Promise((res,rej)=>{
+    const pc=new RTCPeerConnection({iceServers:[server],iceTransportPolicy:relay?'relay':'all'});
+    let last='no answer';
+    const end=(f,v)=>{clearTimeout(timer);pc.close();f(v)};
+    const timer=setTimeout(()=>end(rej,Error(last)),15000);
+    pc.onicecandidate=e=>{if(e.candidate&&check(e.candidate,null))end(res,{s:'ok'})};
+    pc.onicecandidateerror=e=>{last='error '+e.errorCode;if(check(null,e))end(res,{s:'ok'})};
+    pc.createDataChannel('t');
+    pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(e=>end(rej,e));
+  });
+}
+const stun=()=>ice({urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},false,c=>c&&c.type==='srflx');
+// With real relay logins (saved by the app) this proves relaying works. Without them, a 401 reply still proves the relay is reachable.
+let login={username:'test',credential:'test'};
+try{login=JSON.parse(localStorage.getItem('gap.ice')).list.find(x=>x.username&&JSON.stringify(x.urls).includes('turn.cloudflare.com'))||login}catch{}
+const turn=url=>ice({urls:url,username:login.username,credential:login.credential},true,(c,e)=>c?c.type==='relay':e.errorCode===401);
+
+const TESTS={
+  mic:()=>media('audio'),cam:()=>media('video'),down:download,up:upload,
+  // Before the Worker exists, workers.dev itself shows whether that domain is reachable.
+  worker:()=>GAP.worker?reach(GAP.worker):reach('https://workers.dev/',{mode:'no-cors'}),
+  ntfy:()=>reach(GAP.ntfy+'/v1/health'),
+  stun,
+  udp:()=>turn('turn:turn.cloudflare.com:3478?transport=udp'),
+  tcp:()=>turn('turn:turn.cloudflare.com:80?transport=tcp'),
+  tls:()=>turn('turns:turn.cloudflare.com:443?transport=tcp')
+};
+function render(){
+  const t=T[lang];
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';
+  document.title=$('title').textContent=t.title;
+  $('intro').textContent=t.intro;$('lang').textContent=t.other;$('share').textContent=t.share;
+  $('start').textContent=state==='idle'?t.start:state==='running'?t.running:t.again;
+  $('start').disabled=state==='running';$('share').hidden=state!=='done';
+  $('list').replaceChildren(...Object.keys(TESTS).map(k=>{
+    const r=results[k],li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');
+    a.textContent=t[k];b.className=r?r.s:'wait';b.dir='auto';
+    b.textContent=!r?'–':r.s==='wait'?'…':r.v||(r.s==='ok'?t.ok:t.bad);
+    li.append(a,b);return li;
+  }));
+}
+async function run(){
+  state='running';results={};$('msg').textContent='';render();
+  for(const k in TESTS){
+    results[k]={s:'wait'};render();
+    try{results[k]=await TESTS[k]()}catch(e){results[k]={s:'bad',e:e.name==='Error'?e.message:e.name}}
+    render();
+  }
+  state='done';render();$('msg').textContent=T[lang].done;
+}
+function report(){
+  const c=navigator.connection,ua=navigator.userAgent;
+  return ['Gap test '+new Date().toISOString().slice(0,16)+'Z',
+    [(ua.match(/Android [\d.]+/)||['not Android'])[0],(ua.match(/Chrome\/\d+/)||['other browser'])[0],c&&c.type,c&&c.effectiveType].filter(Boolean).join(', '),
+    ...Object.keys(TESTS).map(k=>{const r=results[k];return (r.s==='bad'&&!r.v?'FAIL ':'OK   ')+NAMES[k]+(r.v||r.e?': '+(r.v||r.e):'')})].join('\n');
+}
+$('start').onclick=run;
+$('lang').onclick=()=>{lang=lang==='fa'?'en':'fa';render();if(state==='done')$('msg').textContent=T[lang].done};
+$('share').onclick=async()=>{
+  const text=report();
+  if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);$('msg').textContent=T[lang].copied}catch{$('msg').textContent=T[lang].select}
+};
+render();
+</script>
+</body>
+</html>
