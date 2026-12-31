@@ -1,3 +1,2 @@
-// Address of your Cloudflare Worker, for example 'https://gap.NAME.workers.dev'.
-// While empty, text and calls use only the public ntfy.sh route (no relay or notifications).
-self.GAP = { worker: '', ntfy: 'https://ntfy.sh' };
+// Messages are deleted keepRead days after sending once everyone has read them, and after keepMax days in any case.
+self.GAP = { api: 'https://api.github.com', keepRead: 7, keepMax: 30 };

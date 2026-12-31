@@ -17,20 +17,9 @@ jobs:
           mkdir _site
           cp *.html *.js *.css *.json *.png speed.bin _site/
           sed -i "s/gap-DEV/gap-$GITHUB_SHA/" _site/sw.js
-      - run: npm install --no-save playwright wrangler
+      - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
-      - name: Start test servers
-        run: |
-          node --input-type=module -e "
-            const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',Buffer.from('A'.repeat(42)+'E','base64url'),'HKDF',false,['deriveBits']);
-            const b=await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:e.encode('gap room')},k,192);
-            console.log('ROOM='+Buffer.from(b).toString('base64url'))" > worker/.dev.vars
-          docker run -d -p 2586:80 binwiederhier/ntfy serve
-          (cd worker && npx wrangler dev --port 8787 > ../wrangler.log 2>&1 &)
-          for u in http://localhost:8787 http://localhost:2586/v1/health; do curl -sf --retry 40 --retry-delay 1 --retry-all-errors "$u"; done
       - run: node tests/e2e.mjs
-      - if: always()
-        run: cat wrangler.log || true
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: screenshots, path: shots, if-no-files-found: ignore, retention-days: 1 }

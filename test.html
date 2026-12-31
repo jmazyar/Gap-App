@@ -40,11 +40,11 @@ li b{font-weight:600;text-align:end}
 'use strict';
 const T={
 fa:{title:'تست اتصال',intro:'دکمه را بزنید و اجازهٔ میکروفون و دوربین را بدهید. حدود یک تا دو دقیقه طول می‌کشد و کمتر از ۱ مگابایت مصرف دارد. هیچ صدا یا تصویری ضبط یا ارسال نمی‌شود.',start:'شروع تست',running:'در حال تست…',again:'تست دوباره',share:'فرستادن نتیجه',done:'تمام شد. لطفاً نتیجه را بفرستید.',copied:'نتیجه کپی شد. آن را در پیام بچسبانید.',select:'لطفاً از صفحه عکس بگیرید و بفرستید.',other:'English',ok:'خوب',bad:'کار نکرد',
-mic:'میکروفون',cam:'دوربین',down:'سرعت دریافت',up:'سرعت ارسال',worker:'سرور پیام ۱',ntfy:'سرور پیام ۲',stun:'تماس مستقیم',udp:'رله ۱',tcp:'رله ۲',tls:'رله ۳'},
+mic:'میکروفون',cam:'دوربین',down:'سرعت دریافت',api:'صندوق پیام',stun:'تماس مستقیم'},
 en:{title:'Connection test',intro:'Tap the button and allow the microphone and camera. It takes a minute or two and uses less than 1 MB. No sound or picture is recorded or sent.',start:'Start test',running:'Testing…',again:'Test again',share:'Send result',done:'Finished. Please send the result.',copied:'Result copied. Paste it into a message.',select:'Please take a screenshot and send it.',other:'فارسی',ok:'OK',bad:'Failed',
-mic:'Microphone',cam:'Camera',down:'Download speed',up:'Upload speed',worker:'Message server 1',ntfy:'Message server 2',stun:'Direct call',udp:'Relay 1',tcp:'Relay 2',tls:'Relay 3'}};
+mic:'Microphone',cam:'Camera',down:'Download speed',api:'Message box',stun:'Direct call'}};
 // Technical names used in the shared report.
-const NAMES={mic:'Microphone',cam:'Camera',down:'Download (GitHub Pages)',up:'Upload (Cloudflare)',worker:'Worker',ntfy:'ntfy.sh',stun:'STUN (UDP)',udp:'TURN UDP 3478',tcp:'TURN TCP 80',tls:'TURN TLS 443'};
+const NAMES={mic:'Microphone',cam:'Camera',down:'Download (GitHub Pages)',api:'GitHub API',stun:'STUN (UDP)'};
 const $=id=>document.getElementById(id);
 let lang='fa',state='idle',results={};
 
@@ -71,12 +71,6 @@ async function download(){
   }catch(e){if(!n)throw e}finally{clearTimeout(timer)}
   return rate(n,Math.max(1,performance.now()-t));
 }
-async function upload(){
-  const n=60000,t=performance.now();
-  const r=await fetch('https://speed.cloudflare.com/__up',{method:'POST',body:'x'.repeat(n),signal:AbortSignal.timeout(20000)});
-  if(!r.ok)throw Error('HTTP '+r.status);
-  return rate(n,performance.now()-t);
-}
 function ice(server,relay,check){
   return new Promise((res,rej)=>{
     const pc=new RTCPeerConnection({iceServers:[server],iceTransportPolicy:relay?'relay':'all'});
@@ -89,21 +83,12 @@ function ice(server,relay,check){
     pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(e=>end(rej,e));
   });
 }
-const stun=()=>ice({urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},false,c=>c&&c.type==='srflx');
-// With real relay logins (saved by the app) this proves relaying works. Without them, a 401 reply still proves the relay is reachable.
-let login={username:'test',credential:'test'};
-try{login=JSON.parse(localStorage.getItem('gap.ice')).list.find(x=>x.username&&JSON.stringify(x.urls).includes('turn.cloudflare.com'))||login}catch{}
-const turn=url=>ice({urls:url,username:login.username,credential:login.credential},true,(c,e)=>c?c.type==='relay':e.errorCode===401);
-
+const stun=()=>ice({urls:['stun:stun.l.google.com:19302','stun:stun.nextcloud.com:443']},false,c=>c&&c.type==='srflx');
 const TESTS={
-  mic:()=>media('audio'),cam:()=>media('video'),down:download,up:upload,
-  // Before the Worker exists, workers.dev itself shows whether that domain is reachable.
-  worker:()=>GAP.worker?reach(GAP.worker):reach('https://workers.dev/',{mode:'no-cors'}),
-  ntfy:()=>reach(GAP.ntfy+'/v1/health'),
-  stun,
-  udp:()=>turn('turn:turn.cloudflare.com:3478?transport=udp'),
-  tcp:()=>turn('turn:turn.cloudflare.com:80?transport=tcp'),
-  tls:()=>turn('turns:turn.cloudflare.com:443?transport=tcp')
+  mic:()=>media('audio'),cam:()=>media('video'),down:download,
+  // Readable reply required, so a block page does not count as success.
+  api:()=>reach(GAP.api+'/'),
+  stun
 };
 function render(){
   const t=T[lang];

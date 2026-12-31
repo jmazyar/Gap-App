@@ -7,12 +7,3 @@ self.addEventListener('fetch', e => {
   if (e.request.method === 'GET' && u.origin === location.origin && !u.pathname.endsWith('speed.bin'))
     e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
 });
-self.addEventListener('push', e => e.waitUntil((async () => {
-  const open = await clients.matchAll({ type: 'window' });
-  if (open.some(c => c.visibilityState === 'visible')) return;
-  await self.registration.showNotification('گپ', { body: 'پیام یا تماس جدید', icon: 'icon-192.png', tag: 'gap', renotify: true, vibrate: [400, 200, 400, 200, 400] });
-})()));
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  e.waitUntil(clients.matchAll({ type: 'window' }).then(l => l.length ? l[0].focus() : clients.openWindow('./')));
-});

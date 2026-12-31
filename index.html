@@ -16,7 +16,13 @@
   <h1 data-t="app"></h1>
   <p id="joinText"></p>
   <label id="nameBox"><span data-t="name"></span><input id="name" maxlength="30" autocomplete="given-name"></label>
-  <button class="main" id="go"></button>
+  <button class="main" id="go" data-t="join"></button>
+  <button id="setupBtn" data-t="setup"></button>
+  <form id="setup" hidden>
+    <label><span data-t="repo"></span><input id="repo" dir="ltr" placeholder="name/mailbox" autocapitalize="off" autocomplete="off" spellcheck="false" required></label>
+    <label><span data-t="token"></span><input id="token" type="password" dir="ltr" autocomplete="off" required></label>
+    <button class="main" id="create" data-t="create"></button>
+  </form>
   <button class="lang"></button>
 </section>
 <section id="chat" hidden>
@@ -25,7 +31,6 @@
     <button class="main" id="callBtn" data-t="call"></button>
     <button id="menuBtn" data-l="menu">⋮</button>
   </header>
-  <button id="notify" data-t="notify" hidden></button>
   <ol id="msgs" aria-live="polite"></ol>
   <form id="form">
     <textarea id="text" rows="1" maxlength="4000" dir="auto" data-p="write"></textarea>
@@ -50,10 +55,10 @@
   <ul id="members"></ul>
   <button id="invite" data-t="invite"></button>
   <p data-t="inviteWarn"></p>
+  <p id="keep"></p>
   <button id="renew" data-t="renew"></button>
   <a class="btn" href="test.html" data-t="test"></a>
   <button class="lang"></button>
-  <button id="code" data-t="code"></button>
   <button id="leave" class="redtext" data-t="leave"></button>
   <button class="main" id="close" data-t="close"></button>
 </dialog>

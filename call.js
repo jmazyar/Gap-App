@@ -4,7 +4,7 @@ const LEVELS = [{ scale: 1, fps: 12, br: 130000 }, { scale: 2, fps: 5, br: 50000
 const call = {
   st: 'idle', over: new Set(), on() {}, note() {}, stats() {}, tone() {}, missed() {},
 
-  sig(t, x = {}, push) { return net.send({ id: uid(), t, from: me.dev, name: me.name, call: this.id, ...x }, { push }); },
+  sig(t, x = {}) { return net.signal({ id: uid(), t, from: me.dev, name: me.name, call: this.id, ...x }); },
   set(st) { this.st = st; this.on(); },
   async mic() {
     this.audio = (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })).getTracks()[0];
@@ -17,8 +17,8 @@ const call = {
     if (this.st !== 'mic') { this.audio.stop(); return; }
     this.id = uid(); this.caller = true; this.set('out');
     let n = 0;
-    const ring = () => { if (n++ === 9) { this.sig('end'); this.missed(); this.close('noAnswer'); } else this.sig('ring', {}, n === 1 ? 'call' : undefined); };
-    ring(); this.ringT = setInterval(ring, 5000);
+    const ring = () => { if (n++ === 6) { this.sig('end'); this.missed(); this.close('noAnswer'); } else this.sig('ring'); };
+    ring(); this.ringT = setInterval(ring, 9000);
   },
   async accept() {
     if (this.st !== 'in') return;
@@ -32,12 +32,14 @@ const call = {
     if (this.st === 'idle') return;
     if (this.st === 'in') this.sig('no', { to: this.peer });
     else if (this.st !== 'mic') { this.sig('end', { to: this.peer }); if (this.st === 'out') this.missed(); }
+    if (this.dc?.readyState === 'open') this.dc.send('{"bye":1}'); // quicker than the mailbox
     this.close('ended');
   },
   close(why) {
     this.over.add(this.id);
     clearInterval(this.ringT); clearInterval(this.statT); clearInterval(this.fixT); clearTimeout(this.inT); clearTimeout(this.endT); clearTimeout(this.candT); clearTimeout(this.dropT);
-    this.audio?.stop(); this.video?.stop(); this.pc?.close();
+    this.audio?.stop(); this.video?.stop();
+    const pc = this.pc; setTimeout(() => pc?.close(), 300);
     Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, peer: null, name: '', caller: false, theirs: false, muted: false, fixT: null, n: 0, rn: 0, early: [], late: [] });
     this.set('idle'); if (why) this.note(why);
   },
@@ -54,7 +56,7 @@ const call = {
         Object.assign(this, { id: o.call, peer: o.from, name: o.name, caller: false }); this.set('wait');
         this.sig('accept', { to: this.peer }); this.watch(60000); return;
       }
-      if (this.st === 'in' && this.id === o.call) { clearTimeout(this.inT); this.inT = setTimeout(() => this.close('missed'), 16000); }
+      if (this.st === 'in' && this.id === o.call) { clearTimeout(this.inT); this.inT = setTimeout(() => this.close('missed'), 25000); }
       return;
     }
     if (!this.id || o.call !== this.id) return;
@@ -88,15 +90,11 @@ const call = {
   },
 
   make() {
-    const list = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
-    for (const s of store.get('ice', { list: [] }).list) {
-      const urls = [s.urls].flat().filter(u => !/:53(\?|$)/.test(u)); // browsers block port 53
-      if (urls.length) list.push({ ...s, urls });
-    }
+    const list = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.nextcloud.com:443'] }];
     const pc = this.pc = new RTCPeerConnection({ iceServers: list, bundlePolicy: 'max-bundle' });
     this.remote = new MediaStream(); this.level = 1; this.good = 0; this.need = 5; this.used = 0;
     if (this.caller) { pc.addTransceiver(this.audio, { direction: 'sendrecv' }); 
-      // Two codecs only: VP9 looks better at low rates, VP8 works everywhere. It also keeps the offer small enough for ntfy.
+      // Two codecs only: VP9 looks better at low rates, VP8 works everywhere. It also keeps the offer small.
       const v = pc.addTransceiver('video', { direction: 'sendrecv' }), all = RTCRtpReceiver.getCapabilities('video').codecs;
       const pick = f => all.filter(f), use = [...pick(c => /VP9/i.test(c.mimeType) && /profile-id=0/.test(c.sdpFmtpLine || '')), ...pick(c => /VP8/i.test(c.mimeType)), ...pick(c => /rtx/i.test(c.mimeType))];
       try { v.setCodecPreferences(use); } catch (e) { console.warn(e); }
@@ -116,7 +114,7 @@ const call = {
     };
     const dc = this.dc = pc.createDataChannel('c', { negotiated: true, id: 0 });
     dc.onopen = () => this.tell();
-    dc.onmessage = e => { this.theirs = JSON.parse(e.data).v; this.on(); };
+    dc.onmessage = e => { const m = JSON.parse(e.data); if (this.pc !== pc) return; if (m.bye) this.close('ended'); else { this.theirs = m.v; this.on(); } };
     this.since = 0;
   },
   up() {
