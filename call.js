@@ -40,10 +40,15 @@ const code = {
 const LEVELS = [{ scale: 1, fps: 12, br: 130000 }, { scale: 2, fps: 5, br: 50000 }, { scale: 2, fps: 1, br: 25000 }, null];
 // States: idle, mic, make, link (caller waits for the reply), in (link opened), wait (reply made), conn, live
 const call = {
-  st: 'idle', on() {}, note() {}, stats() {},
+  st: 'idle', want: true, on() {}, note() {}, stats() {}, // want: start the camera when the call connects
   set(st) { this.st = st; this.on(); },
   async mic() {
-    const a = (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })).getTracks()[0];
+    const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+    let s; // ask for both at once, so no question interrupts the call later; without a camera it is a voice call
+    if (this.want) try { s = await navigator.mediaDevices.getUserMedia({ audio, video: true }); } catch { this.want = false; }
+    s ||= await navigator.mediaDevices.getUserMedia({ audio });
+    s.getVideoTracks().forEach(t => t.stop());
+    const a = s.getAudioTracks()[0];
     if (this.st !== 'mic') { a.stop(); return false; }
     this.audio = a; this.set('make'); return true;
   },
@@ -101,13 +106,14 @@ const call = {
   },
   make() {
     const pc = this.pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.nextcloud.com:443'] }], bundlePolicy: 'max-bundle' });
-    this.remote = new MediaStream(); this.level = 1; this.good = 0; this.need = 5; this.since = 0;
+    this.remote = new MediaStream(); this.level = 1; this.good = 0; this.need = 5; this.calm = 0; this.weak = false; this.since = 0;
     pc.ontrack = e => { this.remote.addTrack(e.track); this.on(); };
     pc.onconnectionstatechange = () => {
       if (this.pc !== pc) return;
       const s = pc.connectionState; clearTimeout(this.dropT);
       if (s === 'connected') {
-        clearTimeout(this.endT); clearInterval(this.pokeT); this.since ||= Date.now(); this.limit(); this.set('live');
+        clearTimeout(this.endT); clearInterval(this.pokeT); const first = !this.since; this.since ||= Date.now(); this.limit(); this.set('live');
+        if (first && this.want) this.camera();
         clearInterval(this.statT); this.statT = setInterval(() => this.measure().catch(() => {}), 4000);
       } else if (this.since && (s === 'failed' || s === 'disconnected')) this.dropT = setTimeout(() => { if (this.pc === pc && this.st === 'live') { this.set('conn'); this.poke(); this.watch(); } }, 3000);
     };
@@ -122,13 +128,13 @@ const call = {
     const l = LEVELS[this.level];
     for (const kind of ['audio', 'video']) {
       const s = this.sender(kind), p = s?.getParameters(), e = p?.encodings?.[0]; if (!e) continue;
-      if (kind === 'audio') Object.assign(e, { maxBitrate: 20000, priority: 'high', networkPriority: 'high' });
+      if (kind === 'audio') Object.assign(e, { maxBitrate: this.weak ? 12000 : 20000, priority: 'high', networkPriority: 'high' });
       else Object.assign(e, { active: !!l && !!this.video, maxBitrate: l?.br ?? 25000, maxFramerate: l?.fps ?? 1, scaleResolutionDownBy: l?.scale ?? 2 });
       await s.setParameters(p).catch(console.warn);
     }
     this.tell();
   },
-  // On a weak link the picture gets smaller, then slower, then stops. Sound always goes first.
+  // On a weak link the picture gets smaller, then slower, then stops, and at last the sound uses less too.
   async measure() {
     const pc = this.pc; let loss = 0, rtt = 0, room = 0, used = 0;
     (await pc.getStats()).forEach(r => {
@@ -139,6 +145,9 @@ const call = {
     if (this.pc !== pc) return;
     const l = LEVELS[this.level], bad = loss > .1 || rtt > 1.2 || (l && this.video && room && room < l.br * .7 + 30000);
     this.stats({ bad, mb: used / 1e6, sec: (Date.now() - this.since) / 1000 });
+    this.calm = bad ? 0 : this.calm + 1;
+    if (bad && !this.weak && (!this.video || !l)) { this.weak = true; await this.limit(); }
+    else if (this.weak && this.calm >= 5) { this.weak = false; await this.limit(); }
     if (!this.video) return;
     if (bad) {
       if (this.level < 3) { if (this.good < 5 && this.level) this.need = Math.min(40, this.need * 2); this.level++; await this.limit(); }

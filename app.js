@@ -20,6 +20,7 @@ const T = {
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gap.' + k)) ?? d; } catch { return d; } }, set(k, v) { localStorage.setItem('gap.' + k, JSON.stringify(v)); } };
 let lang = store.get('lang', 'fa'), lock = null, bell = null;
+call.want = store.get('cam', true);
 const t = k => T[lang][k];
 
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 6000); }
@@ -37,9 +38,9 @@ function show() {
   $('cs').textContent = s === 'idle' ? '' : t('s' + s[0].toUpperCase() + s.slice(1));
   $('steps').hidden = !step; $('paste').hidden = s !== 'link'; if (s !== 'link') $('replyBox').value = '';
   $('step1').textContent = t(s === 'link' ? 'callStep' : 'replyStep'); $('share').textContent = t(s === 'link' ? 'shareCall' : 'shareReply');
-  $('yes').hidden = s !== 'in'; $('mute').hidden = $('cam').hidden = !busy; $('flip').hidden = !busy || !call.video;
+  $('yes').hidden = s !== 'in'; $('mute').hidden = !busy; $('cam').hidden = !busy && !step && s !== 'in'; $('flip').hidden = !busy || !call.video;
   $('no').textContent = t(s === 'in' ? 'decline' : busy ? 'hang' : 'cancel');
-  $('mute').setAttribute('aria-pressed', !!call.muted); $('cam').setAttribute('aria-pressed', !!call.video);
+  $('mute').setAttribute('aria-pressed', !!call.muted); $('cam').setAttribute('aria-pressed', busy ? !!call.video : call.want);
   $('rv').hidden = !busy || !call.theirs; $('lv').hidden = !call.video;
   if ($('ra').srcObject !== (call.remote || null)) $('ra').srcObject = $('rv').srcObject = call.remote || null;
   if (call.video !== $('lv').track) { $('lv').track = call.video; $('lv').srcObject = call.video ? new MediaStream([call.video]) : null; }
@@ -76,7 +77,11 @@ const myName = () => { const n = $('name').value.trim(); store.set('name', n); r
 $('callBtn').onclick = () => call.start(myName()).catch(e => { console.error(e); call.close('failed'); });
 $('yes').onclick = () => call.accept(myName()).catch(e => { console.error(e); call.close('failed'); });
 $('no').onclick = () => call.hangup();
-$('mute').onclick = () => call.mute(); $('cam').onclick = () => call.camera(); $('flip').onclick = () => call.camera(true);
+$('mute').onclick = () => call.mute(); $('cam').onclick = () => {
+  const busy = call.st === 'live' || call.st === 'conn'; call.want = busy ? !call.video : !call.want; store.set('cam', call.want);
+  if (busy) call.camera(); else show();
+};
+$('flip').onclick = () => call.camera(true);
 $('share').onclick = async () => {
   const asks = call.st === 'link', text = t(asks ? 'callText' : 'replyText') + '\n' + location.origin + location.pathname + (asks ? '#c=' : '#a=') + call.mine;
   if (navigator.share) try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
@@ -88,6 +93,14 @@ async function paste(s) {
 }
 $('pasteBtn').onclick = async () => { let s; try { s = await navigator.clipboard.readText(); } catch { toast(t('noPaste')); $('replyBox').focus(); return; } paste(s); };
 $('replyBox').oninput = e => { if (/#a=/.test(e.target.value)) paste(e.target.value); };
+// Once pasting was allowed, coming back with the copied reply is enough.
+addEventListener('focus', async () => {
+  if (call.st !== 'link') return;
+  try {
+    if ((await navigator.permissions.query({ name: 'clipboard-read' })).state !== 'granted') return;
+    const m = (await navigator.clipboard.readText()).match(/#a=([\w-]+)/); if (m) await call.reply(code.unpack(m[1]));
+  } catch {}
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && call.st !== 'idle') wake(true); });
 addEventListener('beforeunload', e => { if (call.st === 'live') e.preventDefault(); });
 

@@ -41,16 +41,33 @@ const tests = {
     await a.fill('#replyBox', ask); await at(a, 'link'); // the caller's own link is not a reply
     await a.fill('#replyBox', ans); await Promise.all([at(a, 'live'), at(b, 'live')]); assert.equal(await a.innerText('#peer'), 'Sara');
     await a.waitForTimeout(5000); assert.ok(await heard(a) > 10 && await heard(b) > 10, 'sound both ways');
-    for (const [p, q] of [[a, b], [b, a]]) { await p.click('#cam'); await q.waitForFunction(() => !document.getElementById('rv').hidden && document.getElementById('rv').videoWidth > 0, null, { timeout: 20000 }); }
+    for (const q of [a, b]) { await q.waitForFunction(() => !document.getElementById('rv').hidden && document.getElementById('rv').videoWidth > 0, null, { timeout: 20000 }); }
     await b.waitForTimeout(12000); await b.screenshot({ path: 'shots/call-video.png' }); console.log('stats:', await b.innerText('#stats'));
     const rate = await b.evaluate(async () => { const f = async () => { let n = 0; (await call.pc.getStats()).forEach(r => { if (r.type === 'transport') n += r.bytesSent; }); return n; }; const x = await f(); await new Promise(r => setTimeout(r, 6000)); return (await f() - x) * 8 / 6000; });
     console.log('sending with video:', Math.round(rate), 'kbps'); assert.ok(rate > 10 && rate < 250, 'low bandwidth');
+    // Pretend the link got bad: the picture gives way and sound uses less, then both recover.
+    const stop = await a.evaluate(async () => {
+      const real = call.pc.getStats.bind(call.pc); call.pc.getStats = async () => new Map([[1, { type: 'remote-inbound-rtp', kind: 'audio', fractionLost: .4, roundTripTime: 2 }]]);
+      for (let i = 0; i < 6; i++) await call.measure(); call.pc.getStats = real; return [call.level, call.sender('video').getParameters().encodings[0].active, call.sender('audio').getParameters().encodings[0].maxBitrate];
+    });
+    assert.deepEqual(stop, [3, false, 12000]); await b.waitForFunction(() => document.getElementById('rv').hidden);
+    const n0 = await heard(b); await b.waitForTimeout(3000); assert.ok(await heard(b) > n0 + 5, 'sound goes on without picture');
+    await a.evaluate(async () => { for (let i = 0; i < 50 && call.level > 2; i++) { call.good = call.need; await call.measure(); } }); await b.waitForFunction(() => !document.getElementById('rv').hidden);
     await b.click('#no'); await at(a, 'idle', 4000); await at(b, 'idle'); await shut(a, b);
   },
   // People are slow: the reply arrives well after the browser has given up its first tries.
   async slowReply() {
     const { a, b, ans } = await dial(); await b.waitForTimeout(75000); console.log('callee before the late reply:', await b.evaluate(() => call.pc.connectionState)); await at(b, 'wait');
     await a.fill('#replyBox', ans); await Promise.all([at(a, 'live', 30000), at(b, 'live', 30000)]); await a.waitForTimeout(3000); assert.ok(await heard(a) > 5 && await heard(b) > 5); await shut(a, b);
+  },
+  // Voice only on one side, and the copied reply is picked up when the caller returns to the page.
+  async voiceAndAutoPaste() {
+    const a = await person('Ali'); await a.context().grantPermissions(['microphone', 'camera', 'clipboard-read', 'clipboard-write']);
+    await a.click('#callBtn'); await at(a, 'link'); const b = await person('Sara', link(await shared(a))); await at(b, 'in');
+    await b.click('#cam'); await b.click('#yes'); await at(b, 'wait'); const ans = await shared(b);
+    await a.bringToFront(); await a.evaluate(async s => { await navigator.clipboard.writeText(s); dispatchEvent(new Event('focus')); }, ans);
+    await Promise.all([at(a, 'live'), at(b, 'live')]); await b.waitForFunction(() => !document.getElementById('rv').hidden, null, { timeout: 10000 });
+    assert.equal(await b.evaluate(() => !!call.video), false); assert.ok(await a.isHidden('#rv')); await shut(a, b);
   },
   // Tapping the reply opens a second page that passes it to the waiting one.
   async tapReply() {
