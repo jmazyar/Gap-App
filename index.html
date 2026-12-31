@@ -16,8 +16,20 @@
   <h1 data-t="app"></h1>
   <p id="intro" data-t="intro"></p>
   <label id="nameBox"><span data-t="name"></span><input id="name" maxlength="30" autocomplete="given-name"></label>
-  <button class="main" id="callBtn" data-t="start"></button>
-  <ol id="how"><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
+  <div id="join">
+    <p data-t="needLink"></p>
+    <button id="newCode" data-t="newCode"></button>
+  </div>
+  <div id="room" hidden>
+    <p id="state" role="status"></p>
+    <button class="main big" id="callBtn" data-t="start"></button>
+    <div class="row"><button id="shareCode" data-t="shareCode"></button><button id="changeCode" data-t="changeCode"></button></div>
+  </div>
+  <details id="backup">
+    <summary data-t="backup"></summary>
+    <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
+    <button id="linkBtn" data-t="linkBtn"></button>
+  </details>
   <a class="btn" id="test" href="test.html" data-t="test"></a>
   <button id="lang" data-t="other"></button>
 </main>
@@ -45,6 +57,7 @@
 </section>
 <p id="toast" role="alert" hidden></p>
 <script src="call.js"></script>
+<script src="meet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

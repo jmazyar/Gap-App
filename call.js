@@ -1,6 +1,6 @@
 'use strict';
-// A call without any server of its own. The caller's link and the callee's reply link carry the connection
-// details; people send them through any messenger. Sound and picture then go directly between the two devices.
+// The call itself. The caller's code and the callee's reply code carry the connection details. They travel through
+// the meeting point (auto) or, as a backup, as links that people send. Sound and picture go directly between devices.
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
@@ -40,29 +40,32 @@ const code = {
 const LEVELS = [{ scale: 1, fps: 12, br: 130000 }, { scale: 2, fps: 5, br: 50000 }, { scale: 2, fps: 1, br: 25000 }, null];
 // States: idle, mic, make, link (caller waits for the reply), in (link opened), wait (reply made), conn, live
 const call = {
-  st: 'idle', want: true, on() {}, note() {}, stats() {}, // want: start the camera when the call connects
+  st: 'idle', want: true, over: new Set(), run: 0, on() {}, note() {}, stats() {}, // want: start the camera when the call connects
   set(st) { this.st = st; this.on(); },
+  // False when the call was cancelled or replaced while the permission question was open.
   async mic() {
+    const run = ++this.run;
     const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
     let s; // ask for both at once, so no question interrupts the call later; without a camera it is a voice call
     if (this.want) try { s = await navigator.mediaDevices.getUserMedia({ audio, video: true }); } catch { this.want = false; }
-    s ||= await navigator.mediaDevices.getUserMedia({ audio });
+    if (!s) try { s = await navigator.mediaDevices.getUserMedia({ audio }); } catch (e) { if (run !== this.run) return false; throw e; }
     s.getVideoTracks().forEach(t => t.stop());
     const a = s.getAudioTracks()[0];
-    if (this.st !== 'mic') { a.stop(); return false; }
+    if (run !== this.run) { a.stop(); return false; }
     this.audio = a; this.set('make'); return true;
   },
-  async start(name) {
+  async start(name, auto = false) {
     if (this.st !== 'idle') return;
+    this.auto = auto; this.caller = true;
     this.set('mic');
     try { if (!await this.mic()) return; } catch { this.close('noMic'); return; }
     const id = this.id = b64u(crypto.getRandomValues(new Uint8Array(9))), pc = this.make();
     pc.addTransceiver(this.audio, { direction: 'sendrecv' }); pc.addTransceiver('video', { direction: 'sendrecv' });
-    await pc.setLocalDescription(await pc.createOffer());
+    try { await pc.setLocalDescription(await pc.createOffer()); } catch (e) { if (this.pc !== pc) return; throw e; }
     if (!await this.gathered(pc)) return;
     this.mine = code.pack(pc.localDescription.sdp, id, name); this.set('link');
   },
-  ring(c) { if (this.st !== 'idle') return; Object.assign(this, { peerCode: c, id: c.id, name: c.name }); this.set('in'); },
+  ring(c, auto = false) { if (this.st !== 'idle') return; Object.assign(this, { auto, peerCode: c, id: c.id, name: c.name }); this.set('in'); },
   async accept(name) {
     if (this.st !== 'in') return;
     const c = this.peerCode; this.set('mic');
@@ -87,8 +90,9 @@ const call = {
   close(why) {
     clearInterval(this.statT); clearInterval(this.pokeT); clearTimeout(this.endT); clearTimeout(this.dropT);
     this.audio?.stop(); this.video?.stop();
+    this.run++; if (this.id) this.over.add(this.id);
     const pc = this.pc; setTimeout(() => pc?.close(), 300); // lets the goodbye leave first
-    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, name: '', mine: '', peerCode: null, theirs: false, muted: false });
+    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, name: '', mine: '', peerCode: null, theirs: false, muted: false, auto: false, caller: false, peer: null });
     this.set('idle'); if (why) this.note(why);
   },
   watch() { clearTimeout(this.endT); this.endT = setTimeout(() => this.close('failed'), 60000); },

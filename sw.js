@@ -1,5 +1,5 @@
 // The GitHub workflow replaces DEV with the commit id, so every deploy refreshes the whole set of files together.
-const V = 'gap-DEV', FILES = ['./', 'app.css', 'call.js', 'app.js', 'manifest.json', 'icon-192.png', 'test.html'];
+const V = 'gap-DEV', FILES = ['./', 'app.css', 'call.js', 'meet.js', 'app.js', 'manifest.json', 'icon-192.png', 'test.html'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('gap-') && x !== V).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {

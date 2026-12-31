@@ -17,7 +17,7 @@ jobs:
           mkdir _site
           cp *.html *.js *.css *.json *.png speed.bin _site/
           sed -i "s/gap-DEV/gap-$GITHUB_SHA/" _site/sw.js
-      - run: npm install --no-save playwright
+      - run: npm install --no-save playwright ws
       - run: npx playwright install --with-deps chromium
       - run: node tests/e2e.mjs
       - if: always()
