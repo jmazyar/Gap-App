@@ -7,6 +7,7 @@ const T = {
     how1: 'لینک تماس را با هر پیام‌رسانی بفرستید.', how2: 'طرف مقابل آن را در کروم باز می‌کند، پاسخ می‌دهد و لینک پاسخ را برایتان می‌فرستد.', how3: 'پاسخ را اینجا بچسبانید تا تماس وصل شود.',
     answer: 'پاسخ', decline: 'رد تماس', cancel: 'لغو', hang: 'پایان', mute: 'بی‌صدا', camera: 'دوربین', flip: 'چرخش', family: 'خانواده',
     sMic: 'لطفاً اجازهٔ میکروفون بدهید', sMake: 'در حال آماده‌سازی…', sLink: 'منتظر پاسخ', sIn: 'می‌خواهد با شما تماس بگیرد', sWait: 'منتظر وصل شدن تماس', sConn: 'در حال اتصال…', sLive: 'وصل شد', weak: 'اتصال ضعیف',
+    waitStep: 'اگر کسی اینجا نیست، لینک خانواده را دوباره بفرستید و همین‌جا منتظر بمانید. هر کس آن را باز کند، تماس برایش زنگ می‌خورد.',
     callStep: '۱. این لینک را بفرستید و این صفحه را باز نگه دارید.', step2: '۲. پاسخی را که می‌گیرید کپی کنید و اینجا بچسبانید.', paste: 'چسباندن پاسخ', replyBox: 'لینک پاسخ',
     replyStep: 'پاسخ را برای تماس‌گیرنده بفرستید و به این صفحه برگردید. تماس خودش وصل می‌شود.',
     wrongReply: 'این پاسخ برای این تماس نیست', noPaste: 'پاسخ را در کادر بچسبانید', handed: 'پاسخ رسید. به صفحهٔ تماس برگردید.', noCall: 'تماسی در این مرورگر منتظر پاسخ نیست. پاسخ را کپی کنید و در صفحهٔ تماس بچسبانید.', badLink: 'لینک درست نیست یا کامل کپی نشده است', copied: 'کپی شد. آن را در پیام‌رسان بچسبانید.',
@@ -18,6 +19,7 @@ const T = {
     how1: 'Send the call link with any messenger.', how2: 'The other person opens it in Chrome, answers, and sends you a reply link.', how3: 'Paste the reply here and the call connects.',
     answer: 'Answer', decline: 'Decline', cancel: 'Cancel', hang: 'End', mute: 'Mute', camera: 'Camera', flip: 'Flip', family: 'Family',
     sMic: 'Please allow the microphone', sMake: 'Preparing…', sLink: 'Waiting for the reply', sIn: 'wants to call you', sWait: 'Waiting for the call to connect', sConn: 'Connecting…', sLive: 'Connected', weak: 'Weak connection',
+    waitStep: 'If nobody is here, send the family link again and wait on this page. It rings for whoever opens it.',
     callStep: '1. Send this link and keep this page open.', step2: '2. Copy the reply you receive and paste it here.', paste: 'Paste reply', replyBox: 'Reply link',
     replyStep: 'Send the reply to the caller and come back to this page. The call connects by itself.',
     wrongReply: 'This reply is not for this call', noPaste: 'Paste the reply into the box', handed: 'Reply received. Go back to the call page.', noCall: 'No call is waiting for a reply in this browser. Copy the reply and paste it into the call page.', badLink: 'The link is wrong or was not copied completely', copied: 'Copied. Paste it into your messenger.',
@@ -38,12 +40,12 @@ function words() {
 $('lang').onclick = () => { lang = lang === 'fa' ? 'en' : 'fa'; store.set('lang', lang); words(); };
 
 function show() {
-  const s = call.st, busy = s === 'live' || s === 'conn', step = !call.auto && (s === 'link' || s === 'wait');
+  const s = call.st, busy = s === 'live' || s === 'conn', step = s === 'link' || (s === 'wait' && !call.auto); // the screens that show a link
   showRoom(); $('call').hidden = s === 'idle'; $('home').inert = s !== 'idle'; if (!busy) $('stats').textContent = '';
   $('peer').textContent = call.name || t('app');
   $('cs').textContent = s === 'idle' ? '' : call.auto && s === 'link' ? t('sOut') : call.auto && s === 'wait' ? t('sConn') : t('s' + s[0].toUpperCase() + s.slice(1));
-  $('steps').hidden = !step; $('paste').hidden = s !== 'link'; if (s !== 'link') $('replyBox').value = '';
-  $('step1').textContent = t(s === 'link' ? 'callStep' : 'replyStep'); $('myLink').value = step ? page() + (s === 'link' ? '#c=' : '#a=') + call.mine : '';
+  $('steps').hidden = !step; $('paste').hidden = s !== 'link' || call.auto; if (s !== 'link') $('replyBox').value = '';
+  $('step1').textContent = t(call.auto ? 'waitStep' : s === 'link' ? 'callStep' : 'replyStep'); $('myLink').value = !step ? '' : page() + (call.auto ? '#r=' + family : (s === 'link' ? '#c=' : '#a=') + call.mine);
   $('myLink').setAttribute('aria-label', t('copy'));
   $('yes').hidden = s !== 'in'; $('mute').hidden = !busy; $('cam').hidden = !busy && s !== 'link' && s !== 'wait' && s !== 'in'; $('flip').hidden = !busy || !call.video;
   $('no').textContent = t(s === 'in' ? 'decline' : busy ? 'hang' : 'cancel');
@@ -92,14 +94,14 @@ function enter(c) {
   family = c; store.set('code', c); myName(); showRoom();
   if (c) meet.join(c, me).catch(e => { console.error(e); toast(t('failed')); }); else meet.leave();
 }
-// Repeats the call or the answer until the other side reacts, and rests the meeting point during the call.
+// Repeats the call (for 5 minutes) or the answer until the other side reacts, and rests the meeting point during the call.
 function carry() {
   if (call.st === 'idle' && resting) { resting = false; if (family) meet.join(family, me).catch(console.error); }
   const s = call.st, now = call.auto && ['link', 'wait', 'live'].includes(s) ? s + call.id : ''; if (now === carried) return;
   carried = now; clearInterval(carryT); if (!now) return;
   if (s === 'live') { carryT = setTimeout(() => { resting = true; meet.leave(); }, 3000); return; }
   let n = 0; const id = call.id, msg = { t: s === 'link' ? 'call' : 'answer', id, code: call.mine };
-  const again = () => { if (n++ < 12) meet.send(msg); else { if (s === 'link') meet.send({ t: 'cancel', id }); call.close(s === 'link' ? 'noAnswer' : 'failed'); } };
+  const again = () => { if (n++ < (s === 'link' ? 75 : 12)) meet.send(msg); else { if (s === 'link') meet.send({ t: 'cancel', id }); call.close(s === 'link' ? 'noAnswer' : 'failed'); } };
   again(); carryT = setInterval(again, 4000);
 }
 meet.on = async o => {

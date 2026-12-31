@@ -65,6 +65,13 @@ const tests = {
     await a.click('#callBtn'); await at(b, 'in'); await b.click('#no'); await a.locator('#toast', { hasText: 'رد کرد' }).waitFor(); await at(a, 'idle');
     await Promise.all([a.click('#callBtn'), b.click('#callBtn')]); await talk(a, b); await shut(a, b, c); // both call at once
   },
+  // The caller waits alone, copies the link again, and the call rings for whoever opens it.
+  async waitAndResend() {
+    const a = await person('Ali', URL0 + '#r=' + 'C'.repeat(21) + 'A'); await a.locator('#callBtn:enabled').waitFor({ timeout: 20000 }); await a.click('#callBtn'); await at(a, 'link');
+    assert.ok(await a.isHidden('#paste')); const again = await shared(a); assert.match(again, /#r=C{21}A$/); await a.screenshot({ path: 'shots/waiting.png' });
+    await a.waitForTimeout(50000); await at(a, 'link'); // longer than the old limit
+    const b = await person('Sara', again); await at(b, 'in'); await b.click('#yes'); await talk(a, b); assert.ok(await a.isHidden('#steps')); await shut(a, b);
+  },
   // A different link never meets, and a dropped meeting service comes back.
   async otherFamily() {
     const [a, b, c] = await Promise.all([person('Ali', URL0 + '#r=' + 'A'.repeat(22)), person('Sara', URL0 + '#r=' + 'A'.repeat(22)), person('X', URL0 + '#r=' + 'B'.repeat(21) + 'A')]);
