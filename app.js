@@ -1,110 +1,64 @@
 'use strict';
 const T = {
-  fa: { app: 'گپ', name: 'نام شما', join: 'ورود', joinText: 'به گروه خانوادگی دعوت شده‌اید. نام خود را بنویسید.', createText: 'برای ورود، لینک دعوتی را که از خانواده گرفته‌اید در کروم باز کنید.',
-    setup: 'راه‌اندازی گروه جدید', repo: 'مخزن خصوصی گیت‌هاب', token: 'کلید گیت‌هاب', create: 'ساختن گروه', badSetup: 'گیت‌هاب این مخزن یا کلید را نپذیرفت', notPrivate: 'این مخزن عمومی است. آن را خصوصی کنید.', noNet: 'اتصال به گیت‌هاب برقرار نشد',
-    call: 'تماس', menu: 'منو', write: 'پیام…', send: 'فرستادن', answer: 'پاسخ', decline: 'رد تماس', hang: 'پایان', mute: 'بی‌صدا', camera: 'دوربین', flip: 'چرخش',
-    members: 'اعضا', you: 'شما', joinedAt: 'پیوستن', seen: 'آخرین حضور', online: 'آنلاین', alone: 'فعلاً کسی آنلاین نیست', waiting: 'در انتظار ارسال', saved: 'ارسال شد', wasRead: 'خوانده شد',
-    invite: 'فرستادن لینک دعوت', inviteWarn: 'هر کس این لینک را داشته باشد می‌تواند پیام‌ها را بخواند. فقط برای خانواده بفرستید.', keep: 'پیام‌ها # روز بعد از ارسال، اگر همه خوانده باشند، پاک می‌شوند؛ و در هر حال بعد از # روز.',
-    renew: 'ساختن لینک جدید', renewQ: 'برای لینک جدید به یک کلید جدید گیت‌هاب نیاز دارید و گروه از نو ساخته می‌شود. ادامه می‌دهید؟', renewText: 'کلید قبلی را در گیت‌هاب حذف کنید، یک کلید جدید بسازید و اینجا وارد کنید.', switchQ: 'این لینک برای گروه دیگری است. به آن بروید؟ پیام‌های گروه فعلی از این گوشی پاک می‌شوند. فقط اگر لینک را از خانواده گرفته‌اید ادامه دهید.',
-    test: 'تست اتصال', leave: 'خروج از گروه', leaveQ: 'از گروه خارج شوید و پیام‌های این گوشی پاک شوند؟', close: 'بستن', copied: 'کپی شد', other: 'English',
-    off: 'در حال اتصال…', badKey: 'کلید گیت‌هاب کار نمی‌کند', sMic: 'لطفاً اجازهٔ میکروفون بدهید', sOut: 'در حال زنگ زدن…', sIn: 'تماس ورودی', sWait: 'در حال اتصال…', sConn: 'در حال اتصال…', sLive: 'وصل شد', weak: 'اتصال ضعیف', family: 'خانواده',
-    noMic: 'میکروفون در دسترس نیست', noCam: 'دوربین در دسترس نیست', noAnswer: 'کسی پاسخ نداد', ended: 'تماس پایان یافت', failed: 'تماس وصل نشد', missed: 'تماس بی‌پاسخ', declined: 'تماس را رد کرد', elsewhere: 'شخص دیگری پاسخ داد', old: 'لطفاً کروم را به‌روز کنید یا لینک را در کروم باز کنید.' },
-  en: { app: 'Gap', name: 'Your name', join: 'Join', joinText: 'You were invited to a family group. Enter your name.', createText: 'To join, open the invite link from your family in Chrome.',
-    setup: 'Set up a new group', repo: 'Private GitHub repository', token: 'GitHub key', create: 'Create group', badSetup: 'GitHub did not accept this repository or key', notPrivate: 'This repository is public. Make it private.', noNet: 'Could not reach GitHub',
-    call: 'Call', menu: 'Menu', write: 'Message…', send: 'Send', answer: 'Answer', decline: 'Decline', hang: 'End', mute: 'Mute', camera: 'Camera', flip: 'Flip',
-    members: 'Members', you: 'you', joinedAt: 'Joined', seen: 'Last seen', online: 'Online', alone: 'Nobody else is online', waiting: 'waiting to send', saved: 'sent', wasRead: 'read',
-    invite: 'Send invite link', inviteWarn: 'Anyone with this link can read the messages. Send it only to family.', keep: 'Messages are deleted # days after sending if everyone has read them, and after # days in any case.',
-    renew: 'Make a new link', renewQ: 'A new link needs a new GitHub key, and the group starts again empty. Continue?', renewText: 'Delete the old key on GitHub, make a new one and enter it here.', switchQ: 'This link is for a different group. Move to it? Messages of the current group are removed from this phone. Continue only if the link came from your family.',
-    test: 'Connection test', leave: 'Leave group', leaveQ: 'Leave the group and delete the messages on this phone?', close: 'Close', copied: 'Copied', other: 'فارسی',
-    off: 'Connecting…', badKey: 'The GitHub key does not work', sMic: 'Please allow the microphone', sOut: 'Ringing…', sIn: 'Incoming call', sWait: 'Connecting…', sConn: 'Connecting…', sLive: 'Connected', weak: 'Weak connection', family: 'Family',
-    noMic: 'Microphone not available', noCam: 'Camera not available', noAnswer: 'No answer', ended: 'Call ended', failed: 'Could not connect the call', missed: 'Missed call', declined: 'declined', elsewhere: 'Someone else answered', old: 'Please update Chrome, or open the link in Chrome.' }
+  fa: { app: 'گپ', other: 'English', name: 'نام شما', start: 'شروع تماس', test: 'تست اتصال', intro: 'تماس صوتی و تصویری مستقیم، بدون ثبت‌نام.',
+    how1: 'لینک تماس را با هر پیام‌رسانی بفرستید.', how2: 'طرف مقابل آن را در کروم باز می‌کند، پاسخ می‌دهد و لینک پاسخ را برایتان می‌فرستد.', how3: 'پاسخ را اینجا بچسبانید تا تماس وصل شود.',
+    answer: 'پاسخ', decline: 'رد تماس', cancel: 'لغو', hang: 'پایان', mute: 'بی‌صدا', camera: 'دوربین', flip: 'چرخش', family: 'خانواده',
+    sMic: 'لطفاً اجازهٔ میکروفون بدهید', sMake: 'در حال آماده‌سازی…', sLink: 'منتظر پاسخ', sIn: 'می‌خواهد با شما تماس بگیرد', sWait: 'منتظر وصل شدن تماس', sConn: 'در حال اتصال…', sLive: 'وصل شد', weak: 'اتصال ضعیف',
+    callStep: '۱. این لینک را بفرستید و این صفحه را باز نگه دارید.', shareCall: 'فرستادن لینک تماس', step2: '۲. پاسخی را که می‌گیرید کپی کنید و اینجا بچسبانید.', paste: 'چسباندن پاسخ', replyBox: 'لینک پاسخ',
+    replyStep: 'پاسخ را برای تماس‌گیرنده بفرستید و به این صفحه برگردید. تماس خودش وصل می‌شود.', shareReply: 'فرستادن پاسخ', callText: 'برای تماس با من این لینک را در کروم باز کنید:', replyText: 'پاسخ تماس. این پیام را کپی کنید و در صفحهٔ تماس بچسبانید:',
+    wrongReply: 'این پاسخ برای این تماس نیست', noPaste: 'پاسخ را در کادر بچسبانید', handed: 'پاسخ رسید. به صفحهٔ تماس برگردید.', noCall: 'تماسی در این مرورگر منتظر پاسخ نیست. پاسخ را کپی کنید و در صفحهٔ تماس بچسبانید.', badLink: 'لینک درست نیست یا کامل کپی نشده است', copied: 'کپی شد. آن را در پیام بچسبانید.',
+    noMic: 'میکروفون در دسترس نیست', noCam: 'دوربین در دسترس نیست', ended: 'تماس پایان یافت', failed: 'تماس مستقیم وصل نشد. با وای‌فای و یک لینک تازه دوباره امتحان کنید.', old: 'لطفاً کروم را به‌روز کنید یا لینک را در کروم باز کنید.' },
+  en: { app: 'Gap', other: 'فارسی', name: 'Your name', start: 'Start a call', test: 'Connection test', intro: 'Direct voice and video calls, no sign-up.',
+    how1: 'Send the call link with any messenger.', how2: 'The other person opens it in Chrome, answers, and sends you a reply link.', how3: 'Paste the reply here and the call connects.',
+    answer: 'Answer', decline: 'Decline', cancel: 'Cancel', hang: 'End', mute: 'Mute', camera: 'Camera', flip: 'Flip', family: 'Family',
+    sMic: 'Please allow the microphone', sMake: 'Preparing…', sLink: 'Waiting for the reply', sIn: 'wants to call you', sWait: 'Waiting for the call to connect', sConn: 'Connecting…', sLive: 'Connected', weak: 'Weak connection',
+    callStep: '1. Send this link and keep this page open.', shareCall: 'Send call link', step2: '2. Copy the reply you receive and paste it here.', paste: 'Paste reply', replyBox: 'Reply link',
+    replyStep: 'Send the reply to the caller and come back to this page. The call connects by itself.', shareReply: 'Send reply', callText: 'To call with me, open this link in Chrome:', replyText: 'Call reply. Copy this message and paste it into the call page:',
+    wrongReply: 'This reply is not for this call', noPaste: 'Paste the reply into the box', handed: 'Reply received. Go back to the call page.', noCall: 'No call is waiting for a reply in this browser. Copy the reply and paste it into the call page.', badLink: 'The link is wrong or was not copied completely', copied: 'Copied. Paste it into a message.',
+    noMic: 'Microphone not available', noCam: 'Camera not available', ended: 'Call ended', failed: 'A direct call was not possible. Try again on Wi-Fi with a new link.', old: 'Please update Chrome, or open the link in Chrome.' }
 };
 const $ = id => document.getElementById(id);
-const me = { dev: store.get('dev') || uid(), name: store.get('name', ''), joined: store.get('joined', 0) };
-store.set('dev', me.dev);
-let lang = store.get('lang', 'fa'), g = store.get('group'), lock = null, bell = null;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gap.' + k)) ?? d; } catch { return d; } }, set(k, v) { localStorage.setItem('gap.' + k, JSON.stringify(v)); } };
+let lang = store.get('lang', 'fa'), lock = null, bell = null;
 const t = k => T[lang][k];
 
-function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 4000); }
+function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 6000); }
 function words() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr'; document.title = t('app');
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
-  document.querySelectorAll('.lang').forEach(e => e.textContent = t('other'));
-  $('menuBtn').setAttribute('aria-label', t('menu')); $('text').placeholder = t('write'); $('text').setAttribute('aria-label', t('write'));
-  $('joinText').textContent = t(g ? 'joinText' : 'createText'); $('keep').textContent = t('keep').replace('#', GAP.keepRead.toLocaleString(lang)).replace('#', GAP.keepMax.toLocaleString(lang));
-  showState(); showCall();
+  $('replyBox').placeholder = t('replyBox'); $('replyBox').setAttribute('aria-label', t('replyBox')); show();
 }
-document.querySelectorAll('.lang').forEach(e => e.onclick = () => { lang = lang === 'fa' ? 'en' : 'fa'; store.set('lang', lang); words(); draw(); people(); });
+$('lang').onclick = () => { lang = lang === 'fa' ? 'en' : 'fa'; store.set('lang', lang); words(); };
 
-// ---- Messages
-function line(m) {
-  const li = document.createElement('li'), mine = m.from === me.dev; if (mine) li.className = 'me';
-  if (!mine) { const b = document.createElement('b'); b.textContent = m.name; b.dir = 'auto'; li.append(b); }
-  const p = document.createElement('p'); p.dir = 'auto'; p.textContent = m.t === 'missed' ? t('missed') : m.text; li.append(p);
-  const s = document.createElement('small');
-  s.textContent = when(m.at || m.ts) + (mine ? ' · ' + t(!m.c ? 'waiting' : net.seenBy(m) ? 'wasRead' : 'saved') : '');
-  li.append(s); return li;
-}
-const when = x => new Date(x).toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-function draw() {
-  const key = JSON.stringify([lang, net.msgs.map(m => [m.id, m.c, net.seenBy(m)])]); if (key === draw.key) return;
-  const o = $('msgs'), end = !draw.key || o.scrollHeight - o.scrollTop - o.clientHeight < 150; draw.key = key;
-  o.replaceChildren(...net.msgs.slice(-300).map(line)); if (end) o.scrollTop = 1e9;
-}
-function people() {
-  const row = (name, ...notes) => {
-    const li = document.createElement('li'), a = document.createElement('span'); a.dir = 'auto'; a.textContent = name; li.append(a);
-    for (const n of notes) { const s = document.createElement('small'); s.textContent = n; li.append(s); }
-    return li;
-  };
-  const on = new Set(net.online().map(o => o.dev));
-  $('members').replaceChildren(row(me.name + ' (' + t('you') + ')', t('joinedAt') + ': ' + when(me.joined)),
-    ...Object.values(net.others).sort((a, b) => b.joined - a.joined).map(o => row(o.name, t('joinedAt') + ': ' + when(o.joined), on.has(o.dev) ? t('online') : t('seen') + ': ' + when(o.at))));
-}
-function showState() {
-  const on = net.online();
-  $('state').textContent = [401, 403, 404].includes(net.error) ? t('badKey') : !net.ok ? t('off') : on.length ? t('online') + ': ' + on.map(o => o.name).join('، ') : t('alone');
-  $('callBtn').disabled = !net.ok || !on.length;
-}
-net.onchange = () => { showState(); draw(); if ($('menu').open) people(); };
-let sigs = Promise.resolve();
-net.onsignal = o => { sigs = sigs.then(() => call.signal(o)).catch(console.error); };
-$('form').onsubmit = e => {
-  e.preventDefault();
-  const text = $('text').value.trim(); if (!text) return;
-  $('text').value = ''; $('text').focus(); net.post({ t: 'msg', text }); $('msgs').scrollTop = 1e9;
-};
-$('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); $('form').requestSubmit(); } };
-
-// ---- Calls
-function showCall() {
-  const s = call.st, busy = s === 'live' || s === 'conn';
-  $('call').hidden = s === 'idle'; if (s === 'idle') { $('stats').textContent = ''; }
-  $('peer').textContent = call.name || t('family');
+function show() {
+  const s = call.st, busy = s === 'live' || s === 'conn', step = s === 'link' || s === 'wait';
+  $('call').hidden = s === 'idle'; $('home').inert = s !== 'idle'; if (!busy) $('stats').textContent = '';
+  $('peer').textContent = call.name || t('app');
   $('cs').textContent = s === 'idle' ? '' : t('s' + s[0].toUpperCase() + s.slice(1));
+  $('steps').hidden = !step; $('paste').hidden = s !== 'link'; if (s !== 'link') $('replyBox').value = '';
+  $('step1').textContent = t(s === 'link' ? 'callStep' : 'replyStep'); $('share').textContent = t(s === 'link' ? 'shareCall' : 'shareReply');
   $('yes').hidden = s !== 'in'; $('mute').hidden = $('cam').hidden = !busy; $('flip').hidden = !busy || !call.video;
-  $('no').textContent = t(s === 'in' ? 'decline' : 'hang');
+  $('no').textContent = t(s === 'in' ? 'decline' : busy ? 'hang' : 'cancel');
   $('mute').setAttribute('aria-pressed', !!call.muted); $('cam').setAttribute('aria-pressed', !!call.video);
-  $('rv').hidden = !call.theirs; $('lv').hidden = !call.video;
-  if ($('ra').srcObject !== (call.remote || null)) { $('ra').srcObject = $('rv').srcObject = call.remote || null; }
+  $('rv').hidden = !busy || !call.theirs; $('lv').hidden = !call.video;
+  if ($('ra').srcObject !== (call.remote || null)) $('ra').srcObject = $('rv').srcObject = call.remote || null;
   if (call.video !== $('lv').track) { $('lv').track = call.video; $('lv').srcObject = call.video ? new MediaStream([call.video]) : null; }
   if (call.remote) { $('ra').play().catch(() => {}); $('rv').play().catch(() => {}); }
   sound(s); wake(s !== 'idle');
 }
-call.on = showCall;
-call.note = (k, who) => toast((who ? who + ' ' : '') + t(k));
+call.on = show;
+call.note = k => toast(t(k));
 call.stats = x => { $('stats').textContent = Math.floor(x.sec / 60) + ':' + String(Math.floor(x.sec % 60)).padStart(2, '0') + ' · ' + x.mb.toFixed(1) + ' MB' + (x.bad ? ' · ' + t('weak') : ''); };
-call.missed = () => net.post({ t: 'missed' });
 function sound(s) {
-  const kind = s === 'in' ? 'in' : s === 'out' ? 'out' : ''; if (sound.k === kind) return; sound.k = kind;
+  const kind = s === 'in' ? 'in' : ''; if (sound.k === kind) return; sound.k = kind;
   clearInterval(bell); navigator.vibrate?.(0); if (!kind) return;
   const beep = () => {
-    if (kind === 'in') navigator.vibrate?.([500, 200, 500]);
+    navigator.vibrate?.([500, 200, 500]);
     try {
       const c = sound.c ||= new AudioContext(); c.resume();
-      for (const [i, f] of (kind === 'in' ? [660, 880, 660, 880] : [425]).entries()) {
-        const o = c.createOscillator(), g = c.createGain(), at = c.currentTime + i * .25, len = kind === 'in' ? .22 : 1;
-        o.frequency.value = f; g.gain.setValueAtTime(kind === 'in' ? .3 : .08, at); g.gain.linearRampToValueAtTime(0, at + len); o.connect(g).connect(c.destination); o.start(at); o.stop(at + len);
+      for (const [i, f] of [660, 880, 660, 880].entries()) {
+        const o = c.createOscillator(), g = c.createGain(), at = c.currentTime + i * .25, len = .22;
+        o.frequency.value = f; g.gain.setValueAtTime(.3, at); g.gain.linearRampToValueAtTime(0, at + len); o.connect(g).connect(c.destination); o.start(at); o.stop(at + len);
       }
     } catch {}
   };
@@ -116,62 +70,45 @@ async function wake(on) {
   lock = true;
   try { const l = await navigator.wakeLock.request('screen'); if (call.st === 'idle') { l.release(); lock = null; } else { lock = l; l.onrelease = () => { if (lock === l) lock = null; }; } } catch { lock = null; }
 }
-$('callBtn').onclick = () => call.start();
-$('yes').onclick = () => call.accept(); $('no').onclick = () => call.hangup();
+
+// ---- Buttons
+const myName = () => { const n = $('name').value.trim(); store.set('name', n); return n; };
+$('callBtn').onclick = () => call.start(myName()).catch(e => { console.error(e); call.close('failed'); });
+$('yes').onclick = () => call.accept(myName()).catch(e => { console.error(e); call.close('failed'); });
+$('no').onclick = () => call.hangup();
 $('mute').onclick = () => call.mute(); $('cam').onclick = () => call.camera(); $('flip').onclick = () => call.camera(true);
-
-// ---- Menu
-const copy = async s => { try { await navigator.clipboard.writeText(s); toast(t('copied')); } catch { prompt('', s); } };
-$('menuBtn').onclick = () => { people(); $('menu').showModal(); }; $('close').onclick = () => $('menu').close();
-$('invite').onclick = async () => {
-  const url = location.origin + location.pathname + '#g=' + group.pack(g); $('menu').close();
-  if (navigator.share) try { await navigator.share({ url }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  copy(url);
+$('share').onclick = async () => {
+  const asks = call.st === 'link', text = t(asks ? 'callText' : 'replyText') + '\n' + location.origin + location.pathname + (asks ? '#c=' : '#a=') + call.mine;
+  if (navigator.share) try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast(t('copied')); } catch { prompt('', text); }
 };
-// A new link needs a new GitHub key, because the old link contains the old one.
-$('renew').onclick = () => { if (confirm(t('renewQ'))) { store.set('setup', 1); location.reload(); } };
-$('leave').onclick = () => {
-  if (!confirm(t('leaveQ'))) return;
-  Object.keys(localStorage).filter(k => k.startsWith('gap.')).forEach(k => localStorage.removeItem(k)); location.reload();
-};
-
-// ---- Start
-function use(next) {
-  for (const k of ['msgs', 'read', 'slot', 'joined', 'setup']) localStorage.removeItem('gap.' + k);
-  store.set('group', next); location.reload();
+async function paste(s) {
+  const m = s.match(/#a=([\w-]+)/); if (!m) { toast(t(/#c=/.test(s) ? 'wrongReply' : 'noPaste')); return; }
+  const c = code.unpack(m[1]); if (!c) toast(t('badLink')); else if (!await call.reply(c)) toast(t('wrongReply'));
 }
-const named = () => { me.name = $('name').value.trim(); if (!me.name) { $('name').focus(); return false; } store.set('name', me.name); return true; };
-$('go').onclick = () => { if (named()) open(); };
-$('setupBtn').onclick = () => { $('setup').hidden = false; $('setupBtn').hidden = true; };
-$('setup').onsubmit = async e => {
-  e.preventDefault(); if (!named()) return;
-  $('create').disabled = true;
-  try { use(await createGroup($('repo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/(\.git)?\/?$/, ''), $('token').value.trim())); }
-  catch (x) { console.warn(x.message); toast(t(x.status === 'public' ? 'notPrivate' : x.status ? 'badSetup' : 'noNet')); }
-  $('create').disabled = false;
+$('pasteBtn').onclick = async () => { let s; try { s = await navigator.clipboard.readText(); } catch { toast(t('noPaste')); $('replyBox').focus(); return; } paste(s); };
+$('replyBox').oninput = e => { if (/#a=/.test(e.target.value)) paste(e.target.value); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && call.st !== 'idle') wake(true); });
+addEventListener('beforeunload', e => { if (call.st === 'live') e.preventDefault(); });
+
+// ---- Start. Tapping the reply link on the caller's phone opens a second page, which hands the reply to the waiting one.
+const tabs = new BroadcastChannel('gap');
+tabs.onmessage = async e => {
+  if (e.data.reply && call.st === 'link') { const c = code.unpack(e.data.reply); if (c && await call.reply(c)) tabs.postMessage({ got: c.id }); }
+  if (e.data.got && e.data.got === start.waits) { start.waits = null; $('intro').textContent = t('handed'); toast(t('handed')); }
 };
-async function open() {
-  $('join').hidden = true; $('chat').hidden = false;
-  navigator.storage?.persist?.();
-  if (!me.joined) { me.joined = Date.now(); store.set('joined', me.joined); }
-  await box.init(g.k); draw(); net.start(g);
-  addEventListener('online', () => net.kick());
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { net.stale = true; net.beat = 0; net.kick(); if (call.st !== 'idle') wake(true); }
-    else if (call.st === 'idle') { net.flush(true).catch(() => {}); }
-  });
-}
-(async () => {
-  const link = group.unpack(location.hash.match(/^#g=([\w-]+)$/)?.[1] || '');
+function start() {
+  for (const k of ['group', 'msgs', 'read', 'slot', 'joined', 'setup', 'dev', 'key', 'members', 'ice', 'seq', 'epoch', 'nid']) localStorage.removeItem('gap.' + k); // left by earlier versions
+  const [, kind, s] = location.hash.match(/^#([ca])=([\w-]+)$/) || [];
   if (location.hash) history.replaceState(null, '', location.pathname);
-  addEventListener('hashchange', () => location.reload());
-  if (link && JSON.stringify(link) !== JSON.stringify(g) && (!g || !me.name || confirm(t('switchQ')))) { use(link); return; }
-  $('name').value = me.name; words();
-  if (!self.CompressionStream || !self.RTCPeerConnection || !self.isSecureContext) { $('join').hidden = false; $('nameBox').hidden = $('go').hidden = $('setupBtn').hidden = true; $('joinText').textContent = t('old'); return; }
+  $('name').value = store.get('name', ''); $('home').hidden = false; words();
+  if (!self.RTCPeerConnection || !navigator.mediaDevices) { $('intro').textContent = t('old'); $('callBtn').disabled = true; return; }
   navigator.serviceWorker?.register('sw.js').catch(console.warn);
-  const setup = store.get('setup'); store.set('setup', 0);
-  if (g && me.name && !setup) { await open(); return; }
-  $('join').hidden = false; $('go').hidden = !g || !!setup;
-  if (g) $('setupBtn').hidden = true;
-  if (setup) { $('setup').hidden = false; $('repo').value = g?.r || ''; $('joinText').textContent = t('renewText'); }
-})();
+  if (!kind) return;
+  const c = code.unpack(s);
+  if (!c) toast(t('badLink'));
+  else if (kind === 'c') call.ring(c);
+  else { start.waits = c.id; tabs.postMessage({ reply: s }); setTimeout(() => { if (start.waits) { $('intro').textContent = t('noCall'); toast(t('noCall')); } }, 3000); }
+}
+addEventListener('hashchange', () => { if (call.st === 'idle') start(); else { const m = location.hash.match(/^#a=([\w-]+)$/); history.replaceState(null, '', location.pathname); if (m) paste('#a=' + m[1]); } });
+start();

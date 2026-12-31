@@ -1,5 +1,5 @@
-:root{color-scheme:light dark;--bg:#f5f6f4;--card:#fff;--mine:#d8eee2;--fg:#1b211d;--mut:#5c665f;--line:#dde2dd;--acc:#17694a;--accfg:#fff;--red:#b3261e}
-@media(prefers-color-scheme:dark){:root{--bg:#121613;--card:#1c221e;--mine:#1f4433;--fg:#e8ece8;--mut:#a0aba3;--line:#303832;--acc:#7fd1ab;--accfg:#0c2419;--red:#ffb4ab}}
+:root{color-scheme:light dark;--bg:#f5f6f4;--card:#fff;--fg:#1b211d;--mut:#5c665f;--line:#dde2dd;--acc:#17694a;--accfg:#fff;--red:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#121613;--card:#1c221e;--fg:#e8ece8;--mut:#a0aba3;--line:#303832;--acc:#7fd1ab;--accfg:#0c2419;--red:#ffb4ab}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,sans-serif}
@@ -8,34 +8,24 @@ button,.btn{cursor:pointer;text-align:center;text-decoration:none}
 button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .main{background:var(--acc);color:var(--accfg);border-color:transparent;font-weight:600}
-.red{background:#b3261e;color:#fff;border-color:transparent;font-weight:600}.redtext{color:var(--red)}
+.red{background:#b3261e;color:#fff;border-color:transparent;font-weight:600}
 h1{font-size:1.3rem;margin:0}small{color:var(--mut)}
-#join{max-width:420px;margin:auto;padding:32px 20px;display:grid;gap:16px}
-#join form{display:grid;gap:16px}#join label{display:grid;gap:4px}
-#chat{height:100dvh;max-width:720px;margin:auto;display:flex;flex-direction:column}
-header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
-header div{flex:1;min-width:0;line-height:1.3}
-#msgs{flex:1;overflow-y:auto;list-style:none;margin:0;padding:12px;display:flex;flex-direction:column;gap:6px}
-#msgs li{max-width:82%;align-self:flex-end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px}
-#msgs li.me{align-self:flex-start;background:var(--mine)}
-#msgs p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-#msgs b{display:block;font-size:.8rem;color:var(--acc)}#msgs small{font-size:.75rem}
-#form{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line);align-items:flex-end}
-#text{flex:1;min-width:0;resize:none;max-height:140px;field-sizing:content}
+#home{max-width:440px;margin:auto;padding:32px 20px;display:grid;gap:16px}
+#home h1{font-size:1.6rem}#home p{margin:0}#home label{display:grid;gap:4px}
+#how{margin:0;padding-inline-start:24px;color:var(--mut)}
 #call{position:fixed;inset:0;background:#101512;color:#fff;display:flex;flex-direction:column;justify-content:space-between;color-scheme:dark}
 #call small{color:#b9c4bc}
 #rv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #lv{position:absolute;top:12px;left:12px;width:92px;border-radius:10px;z-index:1}
 #who{position:relative;text-align:center;padding:32px 116px 0;text-shadow:0 1px 4px #000}
 #who h2,#who p{margin:0}
+#steps{position:relative;display:grid;gap:12px;width:min(400px,100%);margin:auto;padding:16px 20px}
+#steps p{margin:0}#paste{display:grid;gap:10px;border-top:1px solid #465149;padding-top:12px}
+#steps button:not(.main),#steps input{background:#29322c;color:#fff;border-color:#465149}
+#steps .main{background:#7fd1ab;color:#0c2419}
 #call nav{position:relative;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:16px 12px 28px}
 #call nav button{min-width:80px;min-height:56px}
 #call nav button:not(.main,.red){background:#29322c;color:#fff;border-color:#465149}
 #call nav .main{background:#7fd1ab;color:#0c2419}
 #call nav button[aria-pressed=true]{background:#fff;color:#101512}
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:inherit;width:min(360px,92vw)}
-dialog[open]{display:grid;gap:10px}dialog::backdrop{background:#0008}dialog p{margin:0;font-size:.85rem;color:var(--mut)}
-#menu h2{font-size:1rem;margin:0}
-#members{list-style:none;margin:0;padding:0;max-height:30vh;overflow-y:auto}
-#members li{display:grid;padding:6px 0;border-bottom:1px solid var(--line)}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:12px;padding:8px 16px;margin:0;width:max-content;max-width:90vw;z-index:9}

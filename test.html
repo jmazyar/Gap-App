@@ -35,16 +35,15 @@ li b{font-weight:600;text-align:end}
 <button class="main" id="share" hidden></button>
 <p id="msg" role="status"></p>
 </main>
-<script src="config.js"></script>
 <script>
 'use strict';
 const T={
-fa:{title:'تست اتصال',intro:'دکمه را بزنید و اجازهٔ میکروفون و دوربین را بدهید. حدود یک تا دو دقیقه طول می‌کشد و کمتر از ۱ مگابایت مصرف دارد. هیچ صدا یا تصویری ضبط یا ارسال نمی‌شود.',start:'شروع تست',running:'در حال تست…',again:'تست دوباره',share:'فرستادن نتیجه',done:'تمام شد. لطفاً نتیجه را بفرستید.',copied:'نتیجه کپی شد. آن را در پیام بچسبانید.',select:'لطفاً از صفحه عکس بگیرید و بفرستید.',other:'English',ok:'خوب',bad:'کار نکرد',
-mic:'میکروفون',cam:'دوربین',down:'سرعت دریافت',api:'صندوق پیام',stun:'تماس مستقیم'},
-en:{title:'Connection test',intro:'Tap the button and allow the microphone and camera. It takes a minute or two and uses less than 1 MB. No sound or picture is recorded or sent.',start:'Start test',running:'Testing…',again:'Test again',share:'Send result',done:'Finished. Please send the result.',copied:'Result copied. Paste it into a message.',select:'Please take a screenshot and send it.',other:'فارسی',ok:'OK',bad:'Failed',
-mic:'Microphone',cam:'Camera',down:'Download speed',api:'Message box',stun:'Direct call'}};
+fa:{title:'تست اتصال',intro:'دکمه را بزنید و اجازهٔ میکروفون و دوربین را بدهید. حدود یک تا دو دقیقه طول می‌کشد و کمتر از ۱ مگابایت مصرف دارد. هیچ صدا یا تصویری ضبط یا ارسال نمی‌شود.',start:'شروع تست',running:'در حال تست…',again:'تست دوباره',share:'فرستادن نتیجه',done:'تمام شد. لطفاً نتیجه را بفرستید.',copied:'نتیجه کپی شد. آن را در پیام بچسبانید.',select:'لطفاً از صفحه عکس بگیرید و بفرستید.',other:'English',ok:'خوب',bad:'کار نکرد',hard:'شاید وصل نشود',
+mic:'میکروفون',cam:'دوربین',down:'سرعت دریافت',stun:'تماس مستقیم'},
+en:{title:'Connection test',intro:'Tap the button and allow the microphone and camera. It takes a minute or two and uses less than 1 MB. No sound or picture is recorded or sent.',start:'Start test',running:'Testing…',again:'Test again',share:'Send result',done:'Finished. Please send the result.',copied:'Result copied. Paste it into a message.',select:'Please take a screenshot and send it.',other:'فارسی',ok:'OK',bad:'Failed',hard:'May not connect',
+mic:'Microphone',cam:'Camera',down:'Download speed',stun:'Direct call'}};
 // Technical names used in the shared report.
-const NAMES={mic:'Microphone',cam:'Camera',down:'Download (GitHub Pages)',api:'GitHub API',stun:'STUN (UDP)'};
+const NAMES={mic:'Microphone',cam:'Camera',down:'Download (GitHub Pages)',stun:'STUN (UDP)'};
 const $=id=>document.getElementById(id);
 let lang='fa',state='idle',results={};
 
@@ -52,11 +51,6 @@ async function media(kind){
   const s=await navigator.mediaDevices.getUserMedia({[kind]:true});
   s.getTracks().forEach(t=>t.stop());
   return {s:'ok'};
-}
-async function reach(url,opt={}){
-  const t=performance.now();
-  await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000),...opt});
-  return {s:'ok',v:Math.round(performance.now()-t)+' ms'};
 }
 const rate=(bytes,ms)=>{const k=Math.round(bytes*8/ms);return {s:k>=150?'ok':k>=40?'warn':'bad',v:k+' kbps'}};
 // Stops after 15 s and reports the speed so far, so slow links still give a number.
@@ -71,23 +65,29 @@ async function download(){
   }catch(e){if(!n)throw e}finally{clearTimeout(timer)}
   return rate(n,Math.max(1,performance.now()-t));
 }
-function ice(server,relay,check){
+// Asks two servers which address they see. If one local port appears under two different public ports,
+// the router is the kind that usually blocks direct calls.
+function stun(){
   return new Promise((res,rej)=>{
-    const pc=new RTCPeerConnection({iceServers:[server],iceTransportPolicy:relay?'relay':'all'});
-    let last='no answer';
-    const end=(f,v)=>{clearTimeout(timer);pc.close();f(v)};
-    const timer=setTimeout(()=>end(rej,Error(last)),15000);
-    pc.onicecandidate=e=>{if(e.candidate&&check(e.candidate,null))end(res,{s:'ok'})};
-    pc.onicecandidateerror=e=>{last='error '+e.errorCode;if(check(null,e))end(res,{s:'ok'})};
+    const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.nextcloud.com:443']}]}),seen={};
+    const end=()=>{
+      clearTimeout(timer);pc.close();
+      if(!Object.keys(seen).length)rej(Error('no public address'));
+      else res(Object.entries(seen).some(([p,s])=>p!=='0'&&s.size>1)?{s:'warn',e:'router changes ports'}:{s:'ok'});
+    };
+    const timer=setTimeout(end,12000);
+    pc.onicecandidate=e=>{
+      const c=e.candidate;if(!c){end();return}
+      if(c.type==='srflx'&&!c.address?.includes(':'))(seen[c.relatedPort||0]??=new Set()).add(c.port);
+      else if(c.type==='srflx')(seen.v6??=new Set()).add('v6');
+    };
     pc.createDataChannel('t');
-    pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(e=>end(rej,e));
+    pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(rej);
   });
 }
-const stun=()=>ice({urls:['stun:stun.l.google.com:19302','stun:stun.nextcloud.com:443']},false,c=>c&&c.type==='srflx');
+
 const TESTS={
   mic:()=>media('audio'),cam:()=>media('video'),down:download,
-  // Readable reply required, so a block page does not count as success.
-  api:()=>reach(GAP.api+'/'),
   stun
 };
 function render(){
@@ -100,7 +100,7 @@ function render(){
   $('list').replaceChildren(...Object.keys(TESTS).map(k=>{
     const r=results[k],li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');
     a.textContent=t[k];b.className=r?r.s:'wait';b.dir='auto';
-    b.textContent=!r?'–':r.s==='wait'?'…':r.v||(r.s==='ok'?t.ok:t.bad);
+    b.textContent=!r?'–':r.s==='wait'?'…':r.v||t[{ok:'ok',warn:'hard'}[r.s]||'bad'];
     li.append(a,b);return li;
   }));
 }

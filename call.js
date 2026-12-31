@@ -1,150 +1,122 @@
 'use strict';
-// One-to-one calls: ring -> accept -> offer -> answer. Calls start as audio; video only adjusts itself around it.
-const LEVELS = [{ scale: 1, fps: 12, br: 130000 }, { scale: 2, fps: 5, br: 50000 }, { scale: 2, fps: 1, br: 25000 }, null];
-const call = {
-  st: 'idle', over: new Set(), on() {}, note() {}, stats() {}, tone() {}, missed() {},
+// A call without any server of its own. The caller's link and the callee's reply link carry the connection
+// details; people send them through any messenger. Sound and picture then go directly between the two devices.
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
-  sig(t, x = {}) { return net.signal({ id: uid(), t, from: me.dev, name: me.name, call: this.id, ...x }); },
+const code = {
+  // Keep only what differs between devices, so the link stays short.
+  pack(sdp, id, name) {
+    const one = r => sdp.match(r)?.[1] ?? '', cands = new Map();
+    for (const m of sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ (host|srflx)/gi)) cands.set(m[1] + ' ' + m[2], [m[1], +m[2], m[3] === 'host' ? 0 : 1]);
+    const all = [...cands.values()], pub = all.filter(c => c[2]), own = all.filter(c => !c[2]);
+    return b64u(new TextEncoder().encode(JSON.stringify([1, id, name, one(/a=ice-ufrag:(\S+)/), one(/a=ice-pwd:(\S+)/),
+      b64u(one(/a=fingerprint:sha-256 (\S+)/i).split(':').map(x => parseInt(x, 16))),
+      +one(/a=rtpmap:(\d+) opus\/48000/i), +one(/a=rtpmap:(\d+) VP8\/90000/i),
+      +one(/a=extmap:(\d+)\S* \S*transport-wide-cc/), +one(/a=extmap:(\d+)\S* urn:ietf:params:rtp-hdrext:sdes:mid/), [...own.slice(0, 5), ...pub.slice(0, 5)]])));
+  },
+  // The code comes from a message, so every field is checked before use.
+  unpack(s) {
+    try {
+      const [v, id, name, u, p, f, opus, vp8, cc, mid, cands] = JSON.parse(new TextDecoder().decode(unb64(s))), fp = unb64(f);
+      const pt = n => Number.isInteger(n) && n > 0 && n < 128, ext = n => Number.isInteger(n) && n >= 0 && n < 256;
+      if (v !== 1 || !/^[\w-]{8,24}$/.test(id) || !/^[\w+/]{4,256}$/.test(u) || !/^[\w+/]{22,256}$/.test(p) || fp.length !== 32 || !pt(opus) || !pt(vp8) || !ext(cc) || !ext(mid)) return null;
+      if (!cands.length || !cands.every(([ip, port, k]) => /^[\w.:-]{2,80}$/.test(ip) && Number.isInteger(port) && port > 0 && port < 65536 && (k === 0 || k === 1))) return null;
+      return { id, name: String(name).slice(0, 30), u, p, fp: [...fp].map(x => x.toString(16).padStart(2, '0').toUpperCase()).join(':'), opus, vp8, cc, mid, cands };
+    } catch { return null; }
+  },
+  candidate: ([ip, port, k], n) => `candidate:${n + 1} 1 udp ${(k ? 1677729535 : 2122260223) - n} ${ip} ${port} typ ${k ? 'srflx raddr 0.0.0.0 rport 0' : 'host'}`,
+  // Opus at 20 kbps in 60 ms packets: fewer packets means much less header overhead.
+  sdp(c, type) {
+    const common = i => ['c=IN IP4 0.0.0.0', `a=ice-ufrag:${c.u}`, `a=ice-pwd:${c.p}`, `a=fingerprint:sha-256 ${c.fp}`, `a=setup:${type === 'offer' ? 'actpass' : 'active'}`, `a=mid:${i}`, ...(i ? [] : c.cands.map((x, n) => 'a=' + code.candidate(x, n)))];
+    const media = ['a=sendrecv', 'a=rtcp-mux', ...(c.cc ? [`a=extmap:${c.cc} http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01`] : []), ...(c.mid ? [`a=extmap:${c.mid} urn:ietf:params:rtp-hdrext:sdes:mid`] : [])];
+    return ['v=0', 'o=- 1 1 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0 1 2',
+      `m=audio 9 UDP/TLS/RTP/SAVPF ${c.opus}`, ...common(0), ...media, `a=rtpmap:${c.opus} opus/48000/2`, `a=rtcp-fb:${c.opus} transport-cc`, `a=fmtp:${c.opus} minptime=10;useinbandfec=1;usedtx=1;maxaveragebitrate=20000`, 'a=ptime:60',
+      `m=video 9 UDP/TLS/RTP/SAVPF ${c.vp8}`, ...common(1), ...media, `a=rtpmap:${c.vp8} VP8/90000`, ...['goog-remb', 'transport-cc', 'ccm fir', 'nack', 'nack pli'].map(x => `a=rtcp-fb:${c.vp8} ${x}`),
+      'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', ...common(2), 'a=sctp-port:5000', 'a=max-message-size:262144', ''].join('\r\n');
+  }
+};
+
+const LEVELS = [{ scale: 1, fps: 12, br: 130000 }, { scale: 2, fps: 5, br: 50000 }, { scale: 2, fps: 1, br: 25000 }, null];
+// States: idle, mic, make, link (caller waits for the reply), in (link opened), wait (reply made), conn, live
+const call = {
+  st: 'idle', on() {}, note() {}, stats() {},
   set(st) { this.st = st; this.on(); },
   async mic() {
-    this.audio = (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })).getTracks()[0];
+    const a = (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })).getTracks()[0];
+    if (this.st !== 'mic') { a.stop(); return false; }
+    this.audio = a; this.set('make'); return true;
   },
-
-  async start() {
+  async start(name) {
     if (this.st !== 'idle') return;
     this.set('mic');
-    try { await this.mic(); } catch { this.close('noMic'); return; }
-    if (this.st !== 'mic') { this.audio.stop(); return; }
-    this.id = uid(); this.caller = true; this.set('out');
-    let n = 0;
-    const ring = () => { if (n++ === 6) { this.sig('end'); this.missed(); this.close('noAnswer'); } else this.sig('ring'); };
-    ring(); this.ringT = setInterval(ring, 9000);
+    try { if (!await this.mic()) return; } catch { this.close('noMic'); return; }
+    const id = this.id = b64u(crypto.getRandomValues(new Uint8Array(9))), pc = this.make();
+    pc.addTransceiver(this.audio, { direction: 'sendrecv' }); pc.addTransceiver('video', { direction: 'sendrecv' });
+    await pc.setLocalDescription(await pc.createOffer());
+    if (!await this.gathered(pc)) return;
+    this.mine = code.pack(pc.localDescription.sdp, id, name); this.set('link');
   },
-  async accept() {
+  ring(c) { if (this.st !== 'idle') return; Object.assign(this, { peerCode: c, id: c.id, name: c.name }); this.set('in'); },
+  async accept(name) {
     if (this.st !== 'in') return;
-    clearTimeout(this.inT); this.set('wait');
-    const id = this.id;
-    try { await this.mic(); } catch { this.sig('no', { to: this.peer }); this.close('noMic'); return; }
-    if (this.id !== id) { this.audio?.stop(); return; }
-    this.sig('accept', { to: this.peer }); this.watch(60000);
+    const c = this.peerCode; this.set('mic');
+    try { if (!await this.mic()) return; } catch { this.close('noMic'); return; }
+    const pc = this.make();
+    try {
+      await pc.setRemoteDescription({ type: 'offer', sdp: code.sdp(c, 'offer') });
+      for (const t of pc.getTransceivers()) { t.direction = 'sendrecv'; if (t.receiver.track.kind === 'audio') await t.sender.replaceTrack(this.audio); }
+      await pc.setLocalDescription(await pc.createAnswer());
+    } catch (e) { console.warn(e); if (this.pc === pc) this.close('badLink'); return; }
+    if (!await this.gathered(pc)) return;
+    this.mine = code.pack(pc.localDescription.sdp, c.id, name); this.set('wait'); this.poke();
   },
-  hangup() {
-    if (this.st === 'idle') return;
-    if (this.st === 'in') this.sig('no', { to: this.peer });
-    else if (this.st !== 'mic') { this.sig('end', { to: this.peer }); if (this.st === 'out') this.missed(); }
-    if (this.dc?.readyState === 'open') this.dc.send('{"bye":1}'); // quicker than the mailbox
-    this.close('ended');
+  // Returns true when the reply belongs to this call.
+  async reply(c) {
+    if (this.st !== 'link' || !c || c.id !== this.id) return false;
+    this.peerCode = c; this.name = c.name; this.set('conn');
+    try { await this.pc.setRemoteDescription({ type: 'answer', sdp: code.sdp(c, 'answer') }); } catch (e) { console.warn(e); this.close('badLink'); return true; }
+    this.poke(); this.watch(); return true;
   },
+  hangup() { if (this.dc?.readyState === 'open') this.dc.send('{"bye":1}'); this.close(this.st === 'live' || this.st === 'conn' ? 'ended' : ''); },
   close(why) {
-    this.over.add(this.id);
-    clearInterval(this.ringT); clearInterval(this.statT); clearInterval(this.fixT); clearTimeout(this.inT); clearTimeout(this.endT); clearTimeout(this.candT); clearTimeout(this.dropT);
+    clearInterval(this.statT); clearInterval(this.pokeT); clearTimeout(this.endT); clearTimeout(this.dropT);
     this.audio?.stop(); this.video?.stop();
-    const pc = this.pc; setTimeout(() => pc?.close(), 300);
-    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, peer: null, name: '', caller: false, theirs: false, muted: false, fixT: null, n: 0, rn: 0, early: [], late: [] });
+    const pc = this.pc; setTimeout(() => pc?.close(), 300); // lets the goodbye leave first
+    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, name: '', mine: '', peerCode: null, theirs: false, muted: false });
     this.set('idle'); if (why) this.note(why);
   },
-  watch(ms) { clearTimeout(this.endT); this.endT = setTimeout(() => { this.sig('end', { to: this.peer }); this.close('failed'); }, ms); },
-
-  async signal(o) {
-    if (o.t === 'ring') {
-      if (this.over.has(o.call)) return;
-      if (this.st === 'idle') {
-        Object.assign(this, { id: o.call, peer: o.from, name: o.name }); this.set('in');
-      } else if (this.st === 'out' && o.call < this.id) {
-        // Both pressed call at the same moment: the lower id wins and the other side joins it.
-        clearInterval(this.ringT); this.over.add(this.id);
-        Object.assign(this, { id: o.call, peer: o.from, name: o.name, caller: false }); this.set('wait');
-        this.sig('accept', { to: this.peer }); this.watch(60000); return;
-      }
-      if (this.st === 'in' && this.id === o.call) { clearTimeout(this.inT); this.inT = setTimeout(() => this.close('missed'), 25000); }
-      return;
-    }
-    if (!this.id || o.call !== this.id) return;
-    const mine = o.to === me.dev;
-    if (o.t === 'accept' && mine && this.st === 'out') {
-      clearInterval(this.ringT); this.peer = o.from; this.name = o.name; this.set('conn');
-      this.make(); this.watch(75000); this.repair(); await this.offer();
-    } else if (o.t === 'no' && mine && this.st === 'out') this.note('declined', o.name);
-    else if (o.t === 'end' && (!o.to || mine) && (o.from === this.peer)) this.close(this.st === 'in' ? 'missed' : 'ended');
-    else if (o.t === 'offer' && !mine && (this.st === 'in' || this.st === 'wait')) this.close('elsewhere');
-    else if (!mine || o.from !== this.peer) return;
-    else if (o.t === 'offer' && ['wait', 'conn', 'live'].includes(this.st)) {
-      if (o.n <= this.rn) return;
-      if (!this.pc) { this.make(); this.set('conn'); this.watch(75000); }
-      const pc = this.pc; this.rn = this.n = o.n; this.sent = false; this.late = [];
-      await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
-      for (const t of pc.getTransceivers()) {
-        t.direction = 'sendrecv';
-        await t.sender.replaceTrack(t.receiver.track.kind === 'audio' ? this.audio : this.video || null);
-      }
-      await pc.setLocalDescription(await pc.createAnswer());
-      this.flush(); await this.ship('answer');
-    } else if (o.t === 'answer' && this.caller && o.n === this.n && this.pc?.signalingState === 'have-local-offer') {
-      this.rn = o.n; await this.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp }); this.flush();
-    } else if (o.t === 'cand') { this.early.push(o); this.flush(); }
-    else if (o.t === 'restart' && this.caller && this.pc) await this.offer(true);
+  watch() { clearTimeout(this.endT); this.endT = setTimeout(() => this.close('failed'), 60000); },
+  // Browsers stop trying after some seconds, but people need minutes to pass the reply on.
+  // Offering the same addresses again under a new number makes the browser try again and keeps the router open.
+  poke() {
+    clearInterval(this.pokeT); let n = 0; const pc = this.pc, c = this.peerCode;
+    this.pokeT = setInterval(() => {
+      if (pc.connectionState === 'connected') return;
+      n += 20; c.cands.forEach((x, i) => pc.addIceCandidate({ candidate: code.candidate(x, n % 60000 + i), sdpMid: '0', sdpMLineIndex: 0 }).catch(() => {}));
+    }, 5000);
   },
-  flush() {
-    if (!this.pc?.remoteDescription) return;
-    this.early = this.early.filter(o => { if (o.n > this.rn) return true; if (o.n === this.rn) o.c.forEach(c => this.pc.addIceCandidate(c).catch(() => {})); return false; });
+  gathered(pc) {
+    return new Promise(res => { const c = () => pc.iceGatheringState === 'complete' && res(); pc.addEventListener('icegatheringstatechange', c); setTimeout(res, 5000); c(); }).then(() => this.pc === pc);
   },
-
   make() {
-    const list = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.nextcloud.com:443'] }];
-    const pc = this.pc = new RTCPeerConnection({ iceServers: list, bundlePolicy: 'max-bundle' });
-    this.remote = new MediaStream(); this.level = 1; this.good = 0; this.need = 5; this.used = 0;
-    if (this.caller) { pc.addTransceiver(this.audio, { direction: 'sendrecv' }); 
-      // Two codecs only: VP9 looks better at low rates, VP8 works everywhere. It also keeps the offer small.
-      const v = pc.addTransceiver('video', { direction: 'sendrecv' }), all = RTCRtpReceiver.getCapabilities('video').codecs;
-      const pick = f => all.filter(f), use = [...pick(c => /VP9/i.test(c.mimeType) && /profile-id=0/.test(c.sdpFmtpLine || '')), ...pick(c => /VP8/i.test(c.mimeType)), ...pick(c => /rtx/i.test(c.mimeType))];
-      try { v.setCodecPreferences(use); } catch (e) { console.warn(e); }
-    }
+    const pc = this.pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.nextcloud.com:443'] }], bundlePolicy: 'max-bundle' });
+    this.remote = new MediaStream(); this.level = 1; this.good = 0; this.need = 5; this.since = 0;
     pc.ontrack = e => { this.remote.addTrack(e.track); this.on(); };
-    pc.onicecandidate = e => {
-      if (!e.candidate || !this.sent) return;
-      this.late.push(e.candidate.toJSON()); clearTimeout(this.candT);
-      this.candT = setTimeout(() => { this.sig('cand', { to: this.peer, n: this.n, c: this.late }); this.late = []; }, 500);
-    };
     pc.onconnectionstatechange = () => {
       if (this.pc !== pc) return;
       const s = pc.connectionState; clearTimeout(this.dropT);
-      if (s === 'connected') this.up();
-      else if (s === 'failed') this.lost();
-      else if (s === 'disconnected') this.dropT = setTimeout(() => this.lost(), 4000);
+      if (s === 'connected') {
+        clearTimeout(this.endT); clearInterval(this.pokeT); this.since ||= Date.now(); this.limit(); this.set('live');
+        clearInterval(this.statT); this.statT = setInterval(() => this.measure().catch(() => {}), 4000);
+      } else if (this.since && (s === 'failed' || s === 'disconnected')) this.dropT = setTimeout(() => { if (this.pc === pc && this.st === 'live') { this.set('conn'); this.poke(); this.watch(); } }, 3000);
     };
     const dc = this.dc = pc.createDataChannel('c', { negotiated: true, id: 0 });
     dc.onopen = () => this.tell();
-    dc.onmessage = e => { const m = JSON.parse(e.data); if (this.pc !== pc) return; if (m.bye) this.close('ended'); else { this.theirs = m.v; this.on(); } };
-    this.since = 0;
-  },
-  up() {
-    clearTimeout(this.endT); clearInterval(this.fixT); this.fixT = null;
-    this.since ||= Date.now(); this.limit(); this.set('live');
-    clearInterval(this.statT); this.statT = setInterval(() => this.measure().catch(() => {}), 4000);
+    dc.onmessage = e => { const m = JSON.parse(e.data); if (this.pc !== pc) return; if (m.bye) this.close('ended'); else { this.theirs = !!m.v; this.on(); } };
+    return pc;
   },
   tell() { if (this.dc?.readyState === 'open') this.dc.send(JSON.stringify({ v: !!this.video && this.level < 3 })); },
-  lost() { if (this.fixT) return; this.set('conn'); this.watch(75000); this.fix(); this.repair(); },
-  repair() { clearInterval(this.fixT); this.fixT = setInterval(() => this.fix(), 18000); },
-  fix() { if (this.pc?.connectionState === 'connected') { this.up(); return; } net.kick(); if (this.caller) this.offer(true).catch(console.error); else this.sig('restart', { to: this.peer }); },
-  async offer(iceRestart) {
-    const pc = this.pc; if (!pc) return;
-    this.n++; this.sent = false; this.late = [];
-    await pc.setLocalDescription(await pc.createOffer({ iceRestart }));
-    await this.ship('offer');
-  },
-  // Send most candidates inside one compressed message instead of many small ones.
-  async ship(t) {
-    const pc = this.pc, n = this.n;
-    await new Promise(res => { const c = () => pc.iceGatheringState === 'complete' && res(); pc.addEventListener('icegatheringstatechange', c); setTimeout(res, 2000); c(); });
-    if (this.pc !== pc || this.n !== n) return;
-    this.sent = true;
-    await this.sig(t, { to: this.peer, n, sdp: this.tune(pc.localDescription.sdp) });
-  },
-  // Opus at 20 kbps in 60 ms packets: fewer packets means much less header overhead.
-  tune(sdp) {
-    const pt = sdp.match(/a=rtpmap:(\d+) opus/i)?.[1];
-    return pt ? sdp.replace(new RegExp(`a=fmtp:${pt} .*`), `a=fmtp:${pt} minptime=10;useinbandfec=1;usedtx=1;maxaveragebitrate=20000\r\na=ptime:60`) : sdp;
-  },
   sender(kind) { return this.pc?.getTransceivers().find(t => t.receiver.track.kind === kind)?.sender; },
   async limit() {
     const l = LEVELS[this.level];
@@ -156,6 +128,7 @@ const call = {
     }
     this.tell();
   },
+  // On a weak link the picture gets smaller, then slower, then stops. Sound always goes first.
   async measure() {
     const pc = this.pc; let loss = 0, rtt = 0, room = 0, used = 0;
     (await pc.getStats()).forEach(r => {
@@ -180,11 +153,10 @@ const call = {
     if (flip) this.face = this.face === 'environment' ? 'user' : 'environment';
     try {
       const t = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: this.face || 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 12, max: 15 } } })).getTracks()[0];
-      if (!pc || this.pc !== pc) { t.stop(); return; }
+      if (this.pc !== pc) { t.stop(); return; }
       this.video = t; this.level = 1; this.good = 0;
       await this.sender('video')?.replaceTrack(t);
     } catch { this.note('noCam'); }
     await this.limit(); this.on();
   }
 };
-Object.assign(call, { early: [], late: [], n: 0, rn: 0 });

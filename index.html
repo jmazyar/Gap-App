@@ -12,36 +12,29 @@
 <title>گپ</title>
 </head>
 <body>
-<section id="join" hidden>
+<main id="home" hidden>
   <h1 data-t="app"></h1>
-  <p id="joinText"></p>
+  <p id="intro" data-t="intro"></p>
   <label id="nameBox"><span data-t="name"></span><input id="name" maxlength="30" autocomplete="given-name"></label>
-  <button class="main" id="go" data-t="join"></button>
-  <button id="setupBtn" data-t="setup"></button>
-  <form id="setup" hidden>
-    <label><span data-t="repo"></span><input id="repo" dir="ltr" placeholder="name/mailbox" autocapitalize="off" autocomplete="off" spellcheck="false" required></label>
-    <label><span data-t="token"></span><input id="token" type="password" dir="ltr" autocomplete="off" required></label>
-    <button class="main" id="create" data-t="create"></button>
-  </form>
-  <button class="lang"></button>
-</section>
-<section id="chat" hidden>
-  <header>
-    <div><h1 data-t="app"></h1><small id="state" role="status"></small></div>
-    <button class="main" id="callBtn" data-t="call"></button>
-    <button id="menuBtn" data-l="menu">⋮</button>
-  </header>
-  <ol id="msgs" aria-live="polite"></ol>
-  <form id="form">
-    <textarea id="text" rows="1" maxlength="4000" dir="auto" data-p="write"></textarea>
-    <button class="main" id="send" data-t="send"></button>
-  </form>
-</section>
+  <button class="main" id="callBtn" data-t="start"></button>
+  <ol id="how"><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
+  <a class="btn" id="test" href="test.html" data-t="test"></a>
+  <button id="lang" data-t="other"></button>
+</main>
 <section id="call" hidden>
   <video id="rv" autoplay playsinline muted hidden></video>
   <video id="lv" autoplay playsinline muted hidden></video>
   <audio id="ra" autoplay></audio>
   <div id="who"><h2 id="peer"></h2><p id="cs" role="status"></p><small id="stats"></small></div>
+  <div id="steps" hidden>
+    <p id="step1"></p>
+    <button class="main" id="share"></button>
+    <div id="paste">
+      <p data-t="step2"></p>
+      <button id="pasteBtn" data-t="paste"></button>
+      <input id="replyBox" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+  </div>
   <nav>
     <button id="yes" class="main" data-t="answer"></button>
     <button id="mute" aria-pressed="false" data-t="mute"></button>
@@ -50,21 +43,7 @@
     <button id="no" class="red"></button>
   </nav>
 </section>
-<dialog id="menu">
-  <h2 data-t="members"></h2>
-  <ul id="members"></ul>
-  <button id="invite" data-t="invite"></button>
-  <p data-t="inviteWarn"></p>
-  <p id="keep"></p>
-  <button id="renew" data-t="renew"></button>
-  <a class="btn" href="test.html" data-t="test"></a>
-  <button class="lang"></button>
-  <button id="leave" class="redtext" data-t="leave"></button>
-  <button class="main" id="close" data-t="close"></button>
-</dialog>
 <p id="toast" role="alert" hidden></p>
-<script src="config.js"></script>
-<script src="net.js"></script>
 <script src="call.js"></script>
 <script src="app.js"></script>
 </body>
