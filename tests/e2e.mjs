@@ -58,7 +58,15 @@ const tests = {
     const t0 = Date.now(); await a.click('#callBtn'); await Promise.all([at(b, 'in'), at(c, 'in')]); await b.screenshot({ path: 'shots/family-ring.png' });
     await b.click('#yes'); await talk(a, b); console.log('connected after', Date.now() - t0, 'ms'); await at(c, 'idle');
     for (const p of [a, b]) await p.waitForFunction(() => !document.getElementById('rv').hidden && document.getElementById('rv').videoWidth > 0, null, { timeout: 20000 });
-    await a.waitForFunction(() => !meet.ready(), null, { timeout: 10000 }); // nothing but the call uses data now
+    // Moving to another network: both sides agree on new addresses and the sound goes on.
+    const mark = p => p.evaluate(() => call.pc.remoteDescription.sdp.match(/ice-ufrag:(\S+)/)[1]), old = await mark(a); await b.evaluate(() => call.fix());
+    await a.waitForFunction(o => call.pc.signalingState === 'stable' && !call.pc.remoteDescription.sdp.includes('ice-ufrag:' + o), old, { timeout: 15000 });
+    await a.waitForTimeout(1000);
+    const n0 = [await heard(a), await heard(b)]; await talk(a, b); assert.ok(await heard(a) > n0[0] + 3 && await heard(b) > n0[1] + 3, 'the same call goes on');
+    // During the call: who is on it, who else is online, and the link again.
+    await a.click('#info'); await a.locator('#people li', { hasText: 'Sara' }).filter({ hasText: 'در این تماس' }).waitFor(); await a.locator('#people li', { hasText: 'Reza' }).filter({ hasText: 'آنلاین' }).waitFor();
+    assert.equal(await a.locator('#people li').count(), 3); assert.equal(await shared(a), msg); await a.screenshot({ path: 'shots/in-call-people.png' });
+    await sees(c, 'Ali (در تماس)'); await a.click('#info'); assert.ok(await a.isHidden('#steps'));
     await b.click('#no'); await at(a, 'idle', 5000); await Promise.all([sees(a, 'Sara'), sees(b, 'Ali')]);
     await b.reload(); await sees(b, 'Ali'); await a.click('#callBtn'); await at(b, 'in'); await a.click('#no'); await at(b, 'idle'); // remembered, and cancelling works
     await c.close(); await a.waitForFunction(() => meet.online().length === 1, null, { timeout: 90000 });

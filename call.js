@@ -40,7 +40,7 @@ const code = {
 const LEVELS = [{ scale: 1, fps: 12, br: 130000 }, { scale: 2, fps: 5, br: 50000 }, { scale: 2, fps: 1, br: 25000 }, null];
 // States: idle, mic, make, link (caller waits for the reply), in (link opened), wait (reply made), conn, live
 const call = {
-  st: 'idle', want: true, over: new Set(), run: 0, on() {}, note() {}, stats() {}, // want: start the camera when the call connects
+  st: 'idle', want: true, over: new Set(), run: 0, k: 0, on() {}, note() {}, stats() {}, relay() {}, // want: start the camera when the call connects
   set(st) { this.st = st; this.on(); },
   // False when the call was cancelled or replaced while the permission question was open.
   async mic() {
@@ -61,8 +61,9 @@ const call = {
     try { if (!await this.mic()) return; } catch { this.close('noMic'); return; }
     const id = this.id = b64u(crypto.getRandomValues(new Uint8Array(9))), pc = this.make();
     pc.addTransceiver(this.audio, { direction: 'sendrecv' }); pc.addTransceiver('video', { direction: 'sendrecv' });
+    const found = this.gathered(pc);
     try { await pc.setLocalDescription(await pc.createOffer()); } catch (e) { if (this.pc !== pc) return; throw e; }
-    if (!await this.gathered(pc)) return;
+    if (!await found) return;
     this.mine = code.pack(pc.localDescription.sdp, id, name); this.set('link');
   },
   ring(c, auto = false) { if (this.st !== 'idle') return; Object.assign(this, { auto, peerCode: c, id: c.id, name: c.name }); this.set('in'); },
@@ -70,13 +71,13 @@ const call = {
     if (this.st !== 'in') return;
     const c = this.peerCode; this.set('mic');
     try { if (!await this.mic()) return; } catch { this.close('noMic'); return; }
-    const pc = this.make();
+    const pc = this.make(), found = this.gathered(pc);
     try {
       await pc.setRemoteDescription({ type: 'offer', sdp: code.sdp(c, 'offer') });
       for (const t of pc.getTransceivers()) { t.direction = 'sendrecv'; if (t.receiver.track.kind === 'audio') await t.sender.replaceTrack(this.audio); }
       await pc.setLocalDescription(await pc.createAnswer());
     } catch (e) { console.warn(e); if (this.pc === pc) this.close('badLink'); return; }
-    if (!await this.gathered(pc)) return;
+    if (!await found) return;
     this.mine = code.pack(pc.localDescription.sdp, c.id, name); this.set('wait'); this.poke();
   },
   // Returns true when the reply belongs to this call.
@@ -88,25 +89,47 @@ const call = {
   },
   hangup() { if (this.dc?.readyState === 'open') this.dc.send('{"bye":1}'); this.close(this.st === 'live' || this.st === 'conn' ? 'ended' : ''); },
   close(why) {
-    clearInterval(this.statT); clearInterval(this.pokeT); clearTimeout(this.endT); clearTimeout(this.dropT);
+    clearInterval(this.statT); clearInterval(this.pokeT); clearInterval(this.fixT); clearTimeout(this.endT); clearTimeout(this.dropT);
     this.audio?.stop(); this.video?.stop();
     this.run++; if (this.id) this.over.add(this.id);
     const pc = this.pc; setTimeout(() => pc?.close(), 300); // lets the goodbye leave first
-    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, name: '', mine: '', peerCode: null, theirs: false, muted: false, auto: false, caller: false, peer: null, want: true }); // every call starts as a video call
+    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, name: '', mine: '', peerCode: null, theirs: false, muted: false, auto: false, caller: false, peer: null, want: true, k: 0, fixed: 0 }); // every call starts as a video call
     this.set('idle'); if (why) this.note(why);
   },
   watch() { clearTimeout(this.endT); this.endT = setTimeout(() => this.close('failed'), 60000); },
   // Browsers stop trying after some seconds, but people need minutes to pass the reply on.
   // Offering the same addresses again under a new number makes the browser try again and keeps the router open.
   poke() {
-    clearInterval(this.pokeT); let n = 0; const pc = this.pc, c = this.peerCode;
+    clearInterval(this.pokeT); let n = 0; const pc = this.pc;
     this.pokeT = setInterval(() => {
       if (pc.connectionState === 'connected') return;
-      n += 20; c.cands.forEach((x, i) => pc.addIceCandidate({ candidate: code.candidate(x, n % 60000 + i), sdpMid: '0', sdpMLineIndex: 0 }).catch(() => {}));
+      n += 20; this.peerCode.cands.forEach((x, i) => pc.addIceCandidate({ candidate: code.candidate(x, n % 60000 + i), sdpMid: '0', sdpMLineIndex: 0 }).catch(() => {}));
     }, 5000);
   },
+  // After a dropped connection or a change of network, both sides exchange new addresses through the meeting point.
+  // The caller always makes the offer; the other side asks for one.
+  fix() { if (!this.caller) this.relay({ t: 'lost' }); else if (Date.now() - (this.fixed || 0) > 5000) { this.fixed = Date.now(); this.again().catch(console.warn); } },
+  async again() {
+    const pc = this.pc, k = ++this.k, found = this.gathered(pc);
+    await pc.setLocalDescription(await pc.createOffer({ iceRestart: true }));
+    if (await found && k === this.k) this.relay({ t: 'again', k, code: code.pack(pc.localDescription.sdp, this.id, '') });
+  },
+  async renew(o, c) {
+    const pc = this.pc; if (!pc || !this.since || !(o.k > 0)) return;
+    if (o.t === 'again' && !this.caller && o.k > this.k) {
+      this.k = o.k; this.peerCode = c; const found = this.gathered(pc);
+      await pc.setRemoteDescription({ type: 'offer', sdp: code.sdp(c, 'offer') }); await pc.setLocalDescription(await pc.createAnswer());
+      if (await found && o.k === this.k) this.relay({ t: 'back', k: o.k, code: code.pack(pc.localDescription.sdp, this.id, '') });
+    } else if (o.t === 'back' && this.caller && o.k === this.k && pc.signalingState === 'have-local-offer') {
+      this.peerCode = c; await pc.setRemoteDescription({ type: 'answer', sdp: code.sdp(c, 'answer') });
+    }
+  },
   gathered(pc) {
-    return new Promise(res => { const c = () => pc.iceGatheringState === 'complete' && res(); pc.addEventListener('icegatheringstatechange', c); setTimeout(res, 5000); c(); }).then(() => this.pc === pc);
+    // Once a public address is known, only a moment longer for others; a blocked lookup server costs 3 seconds at most.
+    return new Promise(res => {
+      const see = e => { if (!e.candidate) res(); else if (e.candidate.type === 'srflx') setTimeout(res, 400); };
+      pc.addEventListener('icecandidate', see); setTimeout(res, 3000);
+    }).then(() => this.pc === pc);
   },
   make() {
     const pc = this.pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.nextcloud.com:443'] }], bundlePolicy: 'max-bundle' });
@@ -116,10 +139,10 @@ const call = {
       if (this.pc !== pc) return;
       const s = pc.connectionState; clearTimeout(this.dropT);
       if (s === 'connected') {
-        clearTimeout(this.endT); clearInterval(this.pokeT); const first = !this.since; this.since ||= Date.now(); this.limit(); this.set('live');
+        clearTimeout(this.endT); clearInterval(this.pokeT); clearInterval(this.fixT); const first = !this.since; this.since ||= Date.now(); this.limit(); this.set('live');
         if (first && this.want) this.camera();
         clearInterval(this.statT); this.statT = setInterval(() => this.measure().catch(() => {}), 4000);
-      } else if (this.since && (s === 'failed' || s === 'disconnected')) this.dropT = setTimeout(() => { if (this.pc === pc && this.st === 'live') { this.set('conn'); this.poke(); this.watch(); } }, 3000);
+      } else if (this.since && (s === 'failed' || s === 'disconnected')) this.dropT = setTimeout(() => { if (this.pc === pc && this.st === 'live') { this.set('conn'); this.poke(); this.watch(); this.fix(); clearInterval(this.fixT); this.fixT = setInterval(() => this.fix(), 8000); } }, 2000);
     };
     const dc = this.dc = pc.createDataChannel('c', { negotiated: true, id: 0 });
     dc.onopen = () => this.tell();

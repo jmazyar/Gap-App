@@ -32,7 +32,7 @@ const mqtt = {
 };
 
 const meet = {
-  links: [], people: {}, seen: new Set(), run: 0, on() {}, change() {},
+  links: [], people: {}, busy: false, seen: new Set(), run: 0, on() {}, change() {},
   ready() { return this.links.some(l => l?.ready); },
   online() { return Object.values(this.people).filter(p => Date.now() - p.at < 75000); },
   async join(code, me) {
@@ -58,7 +58,7 @@ const meet = {
   async send(o) {
     if (!this.ready()) return;
     const iv = crypto.getRandomValues(new Uint8Array(12)), key = this.key;
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes(JSON.stringify({ ...o, n: b64u(iv), from: this.me.dev, name: this.me.name }))));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes(JSON.stringify({ ...o, n: b64u(iv), from: this.me.dev, name: this.me.name, busy: this.busy || undefined }))));
     const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
     this.links.forEach(l => l?.publish(all));
   },
@@ -66,7 +66,7 @@ const meet = {
     let o; try { o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, this.key, d.slice(12)))); } catch { return; }
     if (o.from === this.me.dev || this.seen.has(o.n)) return; // each message arrives once per service
     this.seen.add(o.n); if (this.seen.size > 500) this.seen = new Set([...this.seen].slice(-250));
-    if (o.t === 'bye') delete this.people[o.from]; else this.people[o.from] = { name: String(o.name || '').slice(0, 30), at: Date.now() };
+    if (o.t === 'bye') delete this.people[o.from]; else this.people[o.from] = { name: String(o.name || '').slice(0, 30), at: Date.now(), busy: !!o.busy };
     if (o.t === 'hi' && o.ask) this.send({ t: 'hi' });
     this.change(); this.on(o);
   }
