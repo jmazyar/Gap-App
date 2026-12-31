@@ -40,9 +40,9 @@ li b{font-weight:600;text-align:end}
 <script>
 'use strict';
 const T={
-fa:{title:'تست اتصال',intro:'دکمه را بزنید و اجازهٔ میکروفون و دوربین را بدهید. حدود یک تا دو دقیقه طول می‌کشد و کمتر از ۱ مگابایت مصرف دارد. هیچ صدا یا تصویری ضبط یا ارسال نمی‌شود.',start:'شروع تست',running:'در حال تست…',again:'تست دوباره',share:'فرستادن نتیجه',done:'تمام شد. لطفاً نتیجه را بفرستید.',copied:'نتیجه کپی شد. آن را در پیام بچسبانید.',select:'لطفاً از صفحه عکس بگیرید و بفرستید.',other:'English',ok:'خوب',bad:'کار نکرد',hard:'شاید وصل نشود',
+fa:{title:'تست اتصال',intro:'دکمه را بزنید و اجازهٔ میکروفون و دوربین را بدهید. حدود یک تا دو دقیقه طول می‌کشد و کمتر از ۱ مگابایت مصرف دارد. هیچ صدا یا تصویری ضبط یا ارسال نمی‌شود.',start:'شروع تست',running:'در حال تست…',again:'تست دوباره',share:'کپی نتیجه',done:'تمام شد. نتیجه را کپی کنید و بفرستید.',copied:'نتیجه کپی شد. آن را در پیام بچسبانید.',select:'لطفاً از صفحه عکس بگیرید و بفرستید.',other:'English',ok:'خوب',bad:'کار نکرد',hard:'شاید وصل نشود',
 mic:'میکروفون',cam:'دوربین',down:'سرعت دریافت',m1:'محل قرار ۱',m2:'محل قرار ۲',m3:'محل قرار ۳',stun:'تماس مستقیم'},
-en:{title:'Connection test',intro:'Tap the button and allow the microphone and camera. It takes a minute or two and uses less than 1 MB. No sound or picture is recorded or sent.',start:'Start test',running:'Testing…',again:'Test again',share:'Send result',done:'Finished. Please send the result.',copied:'Result copied. Paste it into a message.',select:'Please take a screenshot and send it.',other:'فارسی',ok:'OK',bad:'Failed',hard:'May not connect',
+en:{title:'Connection test',intro:'Tap the button and allow the microphone and camera. It takes a minute or two and uses less than 1 MB. No sound or picture is recorded or sent.',start:'Start test',running:'Testing…',again:'Test again',share:'Copy result',done:'Finished. Copy the result and send it.',copied:'Result copied. Paste it into a message.',select:'Please take a screenshot and send it.',other:'فارسی',ok:'OK',bad:'Failed',hard:'May not connect',
 mic:'Microphone',cam:'Camera',down:'Download speed',m1:'Meeting point 1',m2:'Meeting point 2',m3:'Meeting point 3',stun:'Direct call'}};
 // Technical names used in the shared report.
 const NAMES={mic:'Microphone',cam:'Camera',down:'Download (GitHub Pages)',m1:'EMQX',m2:'HiveMQ',m3:'Mosquitto',stun:'STUN (UDP)'};
@@ -133,7 +133,6 @@ $('start').onclick=run;
 $('lang').onclick=()=>{lang=lang==='fa'?'en':'fa';render();if(state==='done')$('msg').textContent=T[lang].done};
 $('share').onclick=async()=>{
   const text=report();
-  if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text);$('msg').textContent=T[lang].copied}catch{$('msg').textContent=T[lang].select}
 };
 render();

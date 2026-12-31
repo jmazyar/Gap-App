@@ -47,7 +47,7 @@ const call = {
     const run = ++this.run;
     const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
     let s; // ask for both at once, so no question interrupts the call later; without a camera it is a voice call
-    if (this.want) try { s = await navigator.mediaDevices.getUserMedia({ audio, video: true }); } catch { this.want = false; }
+    if (this.want) try { s = await navigator.mediaDevices.getUserMedia({ audio, video: true }); } catch { if (run === this.run) { this.want = false; this.note('noCam'); } }
     if (!s) try { s = await navigator.mediaDevices.getUserMedia({ audio }); } catch (e) { if (run !== this.run) return false; throw e; }
     s.getVideoTracks().forEach(t => t.stop());
     const a = s.getAudioTracks()[0];
@@ -92,7 +92,7 @@ const call = {
     this.audio?.stop(); this.video?.stop();
     this.run++; if (this.id) this.over.add(this.id);
     const pc = this.pc; setTimeout(() => pc?.close(), 300); // lets the goodbye leave first
-    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, name: '', mine: '', peerCode: null, theirs: false, muted: false, auto: false, caller: false, peer: null });
+    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, name: '', mine: '', peerCode: null, theirs: false, muted: false, auto: false, caller: false, peer: null, want: true }); // every call starts as a video call
     this.set('idle'); if (why) this.note(why);
   },
   watch() { clearTimeout(this.endT); this.endT = setTimeout(() => this.close('failed'), 60000); },

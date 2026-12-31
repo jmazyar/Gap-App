@@ -28,13 +28,12 @@ fs.mkdirSync('shots', { recursive: true });
 const errors = [];
 async function person(name, url = URL0, points = LOCAL) {
   const c = await browser.newContext({ viewport: { width: 360, height: 740 }, permissions: ['microphone', 'camera'] });
-  // Stand-in for the phone's share sheet
   if (points) await c.addInitScript(m => { window.GAP_MEET = m; }, points);
-  await c.addInitScript(n => { navigator.share = async d => { window.shared = d.text; }; if (!localStorage.getItem('gap.name')) localStorage.setItem('gap.name', JSON.stringify(n)); }, name);
+  await c.addInitScript(n => { if (!localStorage.getItem('gap.name')) localStorage.setItem('gap.name', JSON.stringify(n)); }, name);
   const p = await c.newPage(); p.on('pageerror', e => errors.push(name + ': ' + e.message)); await p.goto(url); return p;
 }
 const at = (p, st, ms = 20000) => p.waitForFunction(s => call.st === s, st, { timeout: ms });
-const shared = async p => { await p.evaluate(() => { window.shared = ''; }); await p.click('#share'); return p.evaluate(() => window.shared); };
+const shared = p => p.locator('#myLink').inputValue();
 const link = s => s.match(/http\S+/)[0];
 const heard = p => p.evaluate(async () => { let n = 0; (await call.pc.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'audio') n = r.packetsReceived; }); return n; });
 async function dial(tag) {
@@ -51,9 +50,9 @@ async function talk(a, b) { await Promise.all([at(a, 'live', 30000), at(b, 'live
 const tests = {
   // The normal way: one link, opened once.
   async familyLink() {
-    const a = await person('Ali'); 
-    await a.click('#newCode'); await a.locator('#state', { hasText: 'کسی اینجا نیست' }).waitFor(); await a.evaluate(() => { document.getElementById('shareCode').click(); });
-    const msg = await a.evaluate(() => window.shared); await a.screenshot({ path: 'shots/family.png' });
+    const a = await person('Ali'); await a.context().grantPermissions(['microphone', 'camera', 'clipboard-read', 'clipboard-write']);
+    await a.click('#newCode'); await a.locator('#state', { hasText: 'کسی اینجا نیست' }).waitFor(); await a.click('#copyFamily'); await a.locator('#toast', { hasText: 'کپی شد' }).waitFor();
+    const msg = await a.evaluate(() => navigator.clipboard.readText()); assert.equal(msg, await a.inputValue('#familyLink')); await a.screenshot({ path: 'shots/family.png' });
     const b = await person('Sara', link(msg)); assert.ok(!b.url().includes('#'));
     const c = await person('Reza', link(msg)); await Promise.all([sees(a, 'Sara'), sees(a, 'Reza'), sees(b, 'Ali'), sees(c, 'Ali')]);
     const t0 = Date.now(); await a.click('#callBtn'); await Promise.all([at(b, 'in'), at(c, 'in')]); await b.screenshot({ path: 'shots/family-ring.png' });
@@ -111,7 +110,8 @@ const tests = {
     await b.click('#cam'); await b.click('#yes'); await at(b, 'wait'); const ans = await shared(b);
     await a.bringToFront(); await a.evaluate(async s => { await navigator.clipboard.writeText(s); dispatchEvent(new Event('focus')); }, ans);
     await Promise.all([at(a, 'live'), at(b, 'live')]); await b.waitForFunction(() => !document.getElementById('rv').hidden, null, { timeout: 10000 });
-    assert.equal(await b.evaluate(() => !!call.video), false); assert.ok(await a.isHidden('#rv')); await shut(a, b);
+    assert.equal(await b.evaluate(() => !!call.video), false); assert.ok(await a.isHidden('#rv'));
+    await b.click('#no'); await at(b, 'idle'); assert.equal(await b.evaluate(() => call.want), true, 'the next call is a video call again'); await shut(a, b);
   },
   // Tapping the reply opens a second page that passes it to the waiting one.
   async tapReply() {

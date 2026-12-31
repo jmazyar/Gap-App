@@ -14,6 +14,7 @@ h1{font-size:1.3rem;margin:0}small{color:var(--mut)}
 #home h1{font-size:1.6rem}#home p{margin:0}#home label{display:grid;gap:4px}
 #join,#room{display:grid;gap:12px}.big{min-height:72px;font-size:1.25rem}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.link{font-size:.85rem;width:100%;text-overflow:ellipsis}
 details{color:var(--mut)}summary{min-height:44px;align-content:center;cursor:pointer}details ol{margin:0 0 12px;padding-inline-start:24px}
 #call{position:fixed;inset:0;background:#101512;color:#fff;display:flex;flex-direction:column;justify-content:space-between;color-scheme:dark}
 #call small{color:#b9c4bc}
