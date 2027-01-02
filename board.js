@@ -50,14 +50,19 @@ const board = {
   },
   // Stores refuse messages from phones whose clock is far off, so take the time from our own web server.
   async clock() { try { const d = Date.parse((await fetch('speed.bin', { method: 'HEAD', cache: 'no-store' })).headers.get('date')); if (Math.abs(d - Date.now()) > 60000) this.skew = Math.round((d - Date.now()) / 1000); } catch {} },
-  stop() { const l = Object.values(this.links); this.links = {}; l.forEach(x => { clearTimeout(x.timer); x.ws?.close(); }); this.family = this.pub = null; this.run++; this.items = new Map(); this.change(); },
-  pause() { const l = Object.values(this.links); this.links = {}; l.forEach(x => { clearTimeout(x.timer); x.ws?.close(); }); },
+  stop() { clearTimeout(this.later); const l = Object.values(this.links); this.links = {}; l.forEach(x => { clearTimeout(x.timer); x.ws?.close(); }); this.family = this.pub = null; this.run++; this.items = new Map(); this.change(); },
+  pause() { clearTimeout(this.later); const l = Object.values(this.links); this.links = {}; l.forEach(x => { clearTimeout(x.timer); x.ws?.close(); }); },
   save() {
     const all = [...this.items].sort((a, b) => b[1].m.ts - a[1].m.ts).slice(0, 200);
     store.set('board', { pub: this.pub, items: all, sync: this.sync }); this.change();
   },
   queue(f) { const run = this.run; return this.chain = this.chain.then(() => run === this.run && f()).catch(e => console.warn('board', e.message)); },
-  connect() { if (this.pub && this.family) for (const u of BOARD) if (!this.links[u]) this.open(u, 4000); },
+  // Two stores first, so a slow line is not filled at once; the others a little later, or as soon as something is to be sent.
+  connect(all) {
+    clearTimeout(this.later); if (!this.pub || !this.family) return;
+    BOARD.forEach((u, i) => { if (!this.links[u] && (all || i < 2)) this.open(u, 4000); });
+    if (!all) this.later = setTimeout(() => this.connect(true), 6000);
+  },
   open(url, wait) {
     const l = this.links[url] = { ready: false, old: new Set(), sent: new Set() }, from = Date.now(), ws = l.ws = new WebSocket(url), mine = () => this.links[url] === l;
     ws.onopen = () => {
@@ -98,6 +103,7 @@ const board = {
   async flush() {
     if (!Object.values(this.links).some(l => l.ready)) return;
     for (const [id, x] of this.items) if (!x.ev) {
+      this.connect(true);
       const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.box, bytes(JSON.stringify(x.m))));
       const at = Math.max(this.now(), (x.after || 0) + 1), ev = { pubkey: this.pub, created_at: at, kind: KIND, tags: [['d', id], ['expiration', String(at + KEEP)]], content: btoa(String.fromCharCode(...iv, ...ct)) };
       const hash = await sig.sha(bytes(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content]))); ev.id = sig.hex(hash); ev.sig = await sig.sign(this.key, hash);

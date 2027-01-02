@@ -160,7 +160,7 @@ const tests = {
   // The same through the real public stores: one person leaves, the other comes later.
   async publicStores() {
     const url = URL0 + '#r=' + randomBytes(16).toString('base64url'), a = await person('Ali', url, null); await a.waitForFunction(() => board.pub); await a.fill('#text', 'kept for later'); await a.click('#write button');
-    await a.locator('#msgs li', { hasText: 'ارسال شد' }).waitFor({ timeout: 40000 }); await a.waitForTimeout(3000); console.log('public stores that kept it:', await a.evaluate(() => board.list()[0].on.join(', '))); await shut(a);
+    await a.locator('#msgs li', { hasText: 'ارسال شد' }).waitFor({ timeout: 40000 }); await a.waitForTimeout(3000); assert.equal(await a.evaluate(() => Object.keys(board.links).length), 4, 'a message goes to all stores'); console.log('public stores that kept it:', await a.evaluate(() => board.list()[0].on.join(', '))); await shut(a);
     const b = await person('Sara', url, null); await b.locator('#msgs li', { hasText: 'kept for later' }).waitFor({ timeout: 40000 }); b.on('dialog', d => d.accept()); await b.locator('#msgs li button').click(); await b.waitForTimeout(3000); await shut(b);
   },
   // A different link never meets, and a dropped meeting service comes back.
@@ -201,6 +201,9 @@ const tests = {
   },
   async mistakes() {
     const p = await person('Reza', URL0 + '#r=abc'); await p.locator('#toast', { hasText: 'درست نیست' }).waitFor(); assert.ok(await p.isVisible('#useInput')); assert.equal(await p.evaluate(() => code.unpack('abc')), null);
+    // A browser that keeps nothing still opens the family.
+    await p.context().addInitScript(() => { if (location.search === '?none') Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('no', 'SecurityError'); } }); });
+    await p.goto(URL0 + '?none#r=' + 'H'.repeat(21) + 'A'); await p.locator('#callBtn:enabled').waitFor({ timeout: 20000 }); await p.waitForFunction(() => board.pub);
     // A browser that cannot make calls still shows the messages.
     await p.context().addInitScript(() => { delete window.RTCPeerConnection; }); await p.goto(URL0 + '?x#r=' + 'H'.repeat(21) + 'A'); await p.waitForFunction(() => !self.RTCPeerConnection && board.pub);
     await p.fill('#text', 'no calls here'); await p.click('#write button'); await p.locator('#msgs li', { hasText: 'no calls here' }).filter({ hasText: 'ارسال شد' }).waitFor({ timeout: 20000 }); assert.ok(await p.isDisabled('#callBtn')); await shut(p);

@@ -15,7 +15,7 @@ const T = {
 // Message times are shown in Iran time unless another one is chosen on this phone.
 const ZONES = { 'Asia/Tehran': 'به وقت ایران', 'Asia/Shanghai': 'به وقت چین', 'Europe/Berlin': 'به وقت آلمان' };
 const $ = id => document.getElementById(id);
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gap.' + k)) ?? d; } catch { return d; } }, set(k, v) { localStorage.setItem('gap.' + k, JSON.stringify(v)); } };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gap.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gap.' + k, JSON.stringify(v)); } catch {} } };
 let lock = null, bell = null;
 const t = k => T[k];
 const num = (n, o) => n.toLocaleString('fa-IR', o);
@@ -187,7 +187,7 @@ addEventListener('beforeunload', e => { if (call.st === 'live') e.preventDefault
 
 // ---- Start
 function start() {
-  for (const k of ['group', 'msgs', 'read', 'slot', 'joined', 'setup', 'cam', 'lang', 'dev', 'key', 'members', 'ice', 'seq', 'epoch', 'nid']) localStorage.removeItem('gap.' + k); // left by earlier versions
+  try { for (const k of ['group', 'msgs', 'read', 'slot', 'joined', 'setup', 'cam', 'lang', 'dev', 'key', 'members', 'ice', 'seq', 'epoch', 'nid']) localStorage.removeItem('gap.' + k); } catch {} // left by earlier versions; some browsers inside other apps allow no storage
   const [, s] = location.hash.match(/^#r=([\w-]+)$/) || [];
   if (location.hash) history.replaceState(null, '', location.pathname);
   $('name').value = store.get('name', ''); $('home').hidden = false; words();

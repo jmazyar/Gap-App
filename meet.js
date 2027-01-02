@@ -42,7 +42,7 @@ const meet = {
     const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
     if (run !== this.run) return;
     this.key = key; this.topic = 'gap/' + b64u(bits.slice(32));
-    MEET.forEach((u, i) => this.open(u, i, run, 2000));
+    MEET.forEach((u, i) => setTimeout(() => this.open(u, i, run, 2000), i < 2 ? 0 : 6000)); // not all at once: each costs about 7 KB on a slow line
     this.timer = setInterval(() => { this.send({ t: 'hi' }); this.change(); }, 25000);
   },
   open(url, i, run, wait) {
