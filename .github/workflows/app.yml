@@ -21,7 +21,7 @@ jobs:
       - name: Make the files smaller (the tests below run on the result)
         run: |
           npx esbuild _site/*.js _site/*.css --minify --charset=utf8 --outdir=_site --allow-overwrite
-          cat _site/index.html _site/app.css _site/*.js | gzip -9 | wc -c
+          node tests/pack.mjs
       - run: npx playwright install --with-deps chromium
       - run: node tests/e2e.mjs
       - if: always()

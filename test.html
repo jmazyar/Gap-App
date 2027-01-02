@@ -131,7 +131,7 @@ async function run(){
 }
 function report(){
   const c=navigator.connection,ua=navigator.userAgent;
-  return [T.title+' '+new Date().toLocaleString('fa-IR'),[...(ua.match(/Android [\d.]+|Chrome\/\d+/g)||[]),c&&c.type,c&&c.effectiveType].filter(Boolean).join('، '),
+  return [T.title+' '+new Date().toLocaleString('fa-IR',{timeZone:'Asia/Tehran'}),[...(ua.match(/Android [\d.]+|Chrome\/\d+/g)||[]),c&&c.type,c&&c.effectiveType].filter(Boolean).join('، '),
     ...Object.keys(TESTS).map(k=>{const r=results[k];return T[k]+': '+[T[{ok:'ok',warn:r.v?'ok':'hard'}[r.s]||'bad'],r.v,r.e].filter(Boolean).join('، ')})].join('\n');
 }
 $('start').onclick=run;

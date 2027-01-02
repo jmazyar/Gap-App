@@ -28,7 +28,7 @@
     <p id="state" role="status"></p>
     <button class="main big" id="callBtn" data-t="start"></button>
     <section id="board">
-      <h2 data-t="board"></h2>
+      <div id="top"><h2 data-t="board"></h2><select id="zone"></select></div>
       <ol id="msgs" aria-live="polite"></ol>
       <form id="write"><textarea id="text" rows="1" maxlength="1000" dir="auto"></textarea><button class="main" data-t="send"></button></form>
       <small id="stores" role="status"></small>
@@ -40,11 +40,6 @@
       <div class="row"><button id="copyFamily" data-t="copy"></button><button id="changeCode" data-t="changeCode"></button></div>
     </details>
   </section>
-  <details id="backup">
-    <summary data-t="backup"></summary>
-    <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
-    <button id="linkBtn" data-t="linkBtn"></button>
-  </details>
   <a class="btn" id="test" href="test.html" data-t="test"></a>
 </main>
 <section id="call" hidden>
@@ -57,11 +52,6 @@
     <p id="step1"></p>
     <input id="myLink" class="link" dir="ltr" readonly>
     <button class="main" id="copyMine" data-t="copy"></button>
-    <div id="paste">
-      <p data-t="step2"></p>
-      <button id="pasteBtn" data-t="paste"></button>
-      <input id="replyBox" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
-    </div>
   </div>
   <nav>
     <button id="yes" class="main" data-t="answer"></button>

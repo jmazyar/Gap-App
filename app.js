@@ -3,19 +3,17 @@ const T = {
   app: 'گپ', name: 'نام شما', start: 'تماس تصویری', test: 'تست اتصال', intro: 'تماس تصویری و پیام خانوادگی، بدون ثبت‌نام.',
   needLink: 'فقط نفر اول لینک تازه می‌سازد. بقیه با لینکی که برایشان فرستاده شده وارد می‌شوند.', newCode: 'ساختن لینک خانوادهٔ جدید', familyLink: 'لینک خانواده', copy: 'کپی لینک', changeCode: 'تغییر لینک', needName: 'اول نام خود را بنویسید',
   useJoin: 'ورود', usePaste: 'لینک را اینجا بچسبانید', useBad: 'این لینک خانواده نیست', goBack: 'باز کردن لینک قبلی من',
-  off: 'در حال اتصال…', alone: 'فعلاً کسی اینجا نیست', here: 'اینجاست', sOut: 'در حال زنگ زدن…', noAnswer: 'کسی پاسخ نداد', declined: 'تماس را رد کرد', missed: 'تماس بی‌پاسخ', elsewhere: 'شخص دیگری پاسخ داد',
-  board: 'پیام‌ها', write: 'پیامی بگذارید…', send: 'فرستادن', remove: 'پاک کردن پیام', removeQ: 'این پیام برای همه پاک شود؟', noMsgs: 'هنوز پیامی نیست', waiting: 'در انتظار ارسال', sent: 'ارسال شد', tried: 'تماس تصویری بی‌پاسخ', isNew: 'تازه', storesOff: 'صندوق پیام در دسترس نیست. پیام‌ها روی همین گوشی منتظر می‌مانند.',
-  backup: 'روش پشتیبان: تماس با لینک', linkBtn: 'ساختن لینک تماس',
-  how1: 'لینک تماس را با هر پیام‌رسانی بفرستید.', how2: 'طرف مقابل آن را در کروم باز می‌کند، پاسخ می‌دهد و لینک پاسخ را برایتان می‌فرستد.', how3: 'پاسخ را اینجا بچسبانید تا تماس وصل شود.',
+  off: 'در حال اتصال…', alone: 'فعلاً کسی اینجا نیست', here: 'اینجاست', noAnswer: 'کسی پاسخ نداد', declined: 'تماس را رد کرد', missed: 'تماس بی‌پاسخ', elsewhere: 'شخص دیگری پاسخ داد',
+  zone: 'ساعت پیام‌ها', board: 'پیام‌ها', write: 'پیامی بگذارید…', send: 'فرستادن', remove: 'پاک کردن پیام', removeQ: 'این پیام برای همه پاک شود؟', noMsgs: 'هنوز پیامی نیست', waiting: 'در انتظار ارسال', sent: 'ارسال شد', tried: 'تماس تصویری بی‌پاسخ', isNew: 'تازه', storesOff: 'صندوق پیام در دسترس نیست. پیام‌ها روی همین گوشی منتظر می‌مانند.',
   answer: 'پاسخ', decline: 'رد تماس', cancel: 'لغو', hang: 'پایان', mute: 'بی‌صدا', camera: 'دوربین', flip: 'چرخش', family: 'خانواده',
-  sMic: 'لطفاً اجازهٔ میکروفون بدهید', sMake: 'در حال آماده‌سازی…', sLink: 'منتظر پاسخ', sIn: 'می‌خواهد با شما تماس بگیرد', sWait: 'منتظر وصل شدن تماس', sConn: 'در حال اتصال…', sLive: 'وصل شد', weak: 'اتصال ضعیف', mb: 'مگابایت',
+  sMic: 'لطفاً اجازهٔ میکروفون بدهید', sMake: 'در حال آماده‌سازی…', sLink: 'در حال زنگ زدن…', sWait: 'در حال اتصال…', sIn: 'می‌خواهد با شما تماس بگیرد', sConn: 'در حال اتصال…', sLive: 'وصل شد', weak: 'اتصال ضعیف', mb: 'مگابایت',
   info: 'افراد و لینک', you: 'شما', inCall: 'در این تماس', busy: 'در تماس', online: 'آنلاین',
   waitStep: 'اگر کسی اینجا نیست، لینک خانواده را دوباره بفرستید و همین‌جا منتظر بمانید. هر کس آن را باز کند، تماس برایش زنگ می‌خورد.',
-  callStep: '۱. این لینک را بفرستید و این صفحه را باز نگه دارید.', step2: '۲. پاسخی را که می‌گیرید کپی کنید و اینجا بچسبانید.', paste: 'چسباندن پاسخ', replyBox: 'لینک پاسخ',
-  replyStep: 'پاسخ را برای تماس‌گیرنده بفرستید و به این صفحه برگردید. تماس خودش وصل می‌شود.',
-  wrongReply: 'این پاسخ برای این تماس نیست', noPaste: 'پاسخ را در کادر بچسبانید', handed: 'پاسخ رسید. به صفحهٔ تماس برگردید.', noCall: 'تماسی در این مرورگر منتظر پاسخ نیست. پاسخ را کپی کنید و در صفحهٔ تماس بچسبانید.', badLink: 'لینک درست نیست یا کامل کپی نشده است', copied: 'کپی شد. آن را در پیام‌رسان بچسبانید.',
-  noMic: 'میکروفون در دسترس نیست', noCam: 'دوربین در دسترس نیست', ended: 'تماس پایان یافت', failed: 'تماس مستقیم وصل نشد. وقتی هر دو طرف به وای‌فای وصل هستند دوباره امتحان کنید.', old: 'لطفاً کروم را به‌روز کنید یا لینک را در کروم باز کنید.'
+  badLink: 'لینک درست نیست یا کامل کپی نشده است', copied: 'کپی شد. آن را در پیام‌رسان بچسبانید.',
+  noMic: 'میکروفون در دسترس نیست', noCam: 'دوربین در دسترس نیست', ended: 'تماس پایان یافت', failed: 'تماس مستقیم وصل نشد. وقتی هر دو طرف به وای‌فای وصل هستند دوباره امتحان کنید.', old: 'برای تماس تصویری، لینک را در کرومِ به‌روز باز کنید. پیام‌ها همین‌جا کار می‌کنند.'
 };
+// Message times are shown in Iran time unless another one is chosen on this phone. An empty value means the phone's own time.
+const ZONES = { 'Asia/Tehran': 'به وقت ایران', '': 'به وقت این گوشی', 'Europe/Berlin': 'آلمان', 'Europe/London': 'انگلیس', 'Europe/Istanbul': 'ترکیه', 'Asia/Dubai': 'امارات', 'America/New_York': 'شرق آمریکا و کانادا', 'America/Los_Angeles': 'غرب آمریکا و کانادا', 'Australia/Sydney': 'شرق استرالیا' };
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gap.' + k)) ?? d; } catch { return d; } }, set(k, v) { localStorage.setItem('gap.' + k, JSON.stringify(v)); } };
 let lock = null, bell = null;
@@ -26,20 +24,19 @@ const page = () => location.origin + location.pathname;
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 6000); }
 function words() {
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
-  $('useInput').placeholder = t('usePaste'); $('familyLink').setAttribute('aria-label', t('familyLink')); $('text').placeholder = t('write'); $('text').setAttribute('aria-label', t('write')); $('replyBox').placeholder = t('replyBox'); $('replyBox').setAttribute('aria-label', t('replyBox')); show();
+  $('useInput').placeholder = t('usePaste'); $('familyLink').setAttribute('aria-label', t('familyLink')); $('text').placeholder = t('write'); $('text').setAttribute('aria-label', t('write')); show();
 }
 
 function show() {
-  const s = call.st, busy = s === 'live' || s === 'conn', asks = s === 'link' || (s === 'wait' && !call.auto);
+  const s = call.st, busy = s === 'live' || s === 'conn';
   if (!busy) show.info = false;
-  const step = asks || show.info, kin = family && (call.auto || busy); // the screens that show a link, and whether it is the family link
   showRoom(); $('call').hidden = s === 'idle'; $('home').inert = s !== 'idle'; if (!busy) $('stats').textContent = '';
   $('peer').textContent = call.name || t('app');
-  $('cs').textContent = s === 'idle' ? '' : call.auto && s === 'link' ? t('sOut') : call.auto && s === 'wait' ? t('sConn') : t('s' + s[0].toUpperCase() + s.slice(1));
-  $('steps').hidden = !step; $('paste').hidden = s !== 'link' || call.auto; if (s !== 'link') $('replyBox').value = '';
+  $('cs').textContent = s === 'idle' ? '' : t('s' + s[0].toUpperCase() + s.slice(1));
+  $('steps').hidden = s !== 'link' && !show.info;
   $('steps').classList.toggle('over', !!show.info); $('info').hidden = !busy; $('info').setAttribute('aria-pressed', !!show.info); showPeople();
-  $('step1').hidden = busy; $('myLink').hidden = $('copyMine').hidden = busy && !family;
-  $('step1').textContent = t(call.auto ? 'waitStep' : s === 'link' ? 'callStep' : 'replyStep'); $('myLink').value = !step ? '' : page() + (kin ? '#r=' + family : (s === 'link' ? '#c=' : '#a=') + call.mine);
+  $('step1').hidden = busy; $('myLink').value = page() + '#r=' + family;
+  $('step1').textContent = t('waitStep');
   $('myLink').setAttribute('aria-label', t('copy'));
   $('yes').hidden = s !== 'in'; $('mute').hidden = !busy; $('cam').hidden = !busy && s !== 'link' && s !== 'wait' && s !== 'in'; $('flip').hidden = !busy || !call.video;
   $('no').textContent = t(s === 'in' ? 'decline' : busy ? 'hang' : 'cancel');
@@ -80,7 +77,7 @@ const isFamily = s => /^[\w-]{22}$/.test(s);
 let family = isFamily(store.get('code', '')) ? store.get('code') : '', links = store.get('links', [family, store.get('before', '')]).filter(isFamily), carried = '', carryT, ringT, rang = 0;
 function showRoom() {
   const on = meet.online(); $('join').hidden = !!family; $('room').hidden = !family; $('goBack').hidden = !links[1]; $('familyLink').value = family && page() + '#r=' + family;
-  $('callBtn').disabled = !meet.ready();
+  $('callBtn').disabled = !meet.ready() || !self.RTCPeerConnection || !navigator.mediaDevices;
   const place = $(me.name ? 'linkBox' : 'board'); // the name is asked for under the messages, and once known it is folded away with the link
   if ($('nameBox').parentNode !== place && document.activeElement !== $('name')) place.append($('nameBox'));
   $('state').textContent = !meet.ready() ? t('off') : on.length ? on.map(p => (p.name || t('family')) + (p.busy ? ' (' + t('busy') + ')' : '')).join('، ') + ' ' + t('here') : t('alone');
@@ -101,20 +98,20 @@ function enter(c) {
 // Repeats the call (for 5 minutes) or the answer until the other side reacts, and tells the others who is in a call.
 function carry() {
   const s = call.st, busy = s === 'live' || s === 'conn'; if (busy !== meet.busy) { meet.busy = busy; meet.send({ t: 'hi' }); }
-  const now = call.auto && ['link', 'wait'].includes(s) ? s + call.id : ''; if (now === carried) return;
+  const now = ['link', 'wait'].includes(s) ? s + call.id : ''; if (now === carried) return;
   carried = now; clearInterval(carryT); if (!now) return;
   rang = Date.now(); let n = 0; const id = call.id, msg = { t: s === 'link' ? 'call' : 'answer', id, code: call.mine };
   const again = () => { if (n++ < (s === 'link' ? 75 : 12)) meet.send(msg); else { if (s === 'link') { meet.send({ t: 'cancel', id }); missed(); } call.close(s === 'link' ? 'noAnswer' : 'failed'); } };
   again(); carryT = setInterval(again, 4000);
 }
-call.relay = o => { if (call.auto) meet.send({ ...o, id: call.id }); };
+call.relay = o => meet.send({ ...o, id: call.id });
 meet.on = async o => {
-  const c = o.code && code.unpack(o.code), same = o.id && o.id === call.id && call.auto;
-  if (o.t === 'hi' && o.ask && call.auto && call.st === 'link') meet.send({ t: 'call', id: call.id, code: call.mine }); // ring at once for whoever just arrived
+  const c = o.code && code.unpack(o.code), same = o.id && o.id === call.id;
+  if (o.t === 'hi' && o.ask && call.st === 'link') meet.send({ t: 'call', id: call.id, code: call.mine }); // ring at once for whoever just arrived
   if (o.t === 'call' && c && c.id === o.id) {
     // Both pressed Call at once: the lower number wins and the other side answers it.
-    if (call.auto && call.caller && ['mic', 'make', 'link'].includes(call.st) && !(call.id && call.id < c.id)) { call.close(); call.ring(c, true); call.peer = o.from; await call.accept(myName()); return; }
-    if (call.st === 'idle' && !call.over.has(c.id)) { call.ring(c, true); call.peer = o.from; }
+    if (call.caller && ['mic', 'make', 'link'].includes(call.st) && !(call.id && call.id < c.id)) { call.close(); call.ring(c); call.peer = o.from; await call.accept(myName()); return; }
+    if (call.st === 'idle' && !call.over.has(c.id)) { call.ring(c); call.peer = o.from; }
     if (call.st === 'in' && call.id === c.id) { clearTimeout(ringT); ringT = setTimeout(() => { if (call.st === 'in' && call.id === c.id) call.close('missed'); }, 13000); }
   } else if (!same) return;
   else if (o.t === 'lost' && call.caller && call.since && o.from === call.peer) call.fix();
@@ -127,16 +124,18 @@ meet.on = async o => {
 };
 
 // ---- Message board
-let seen = store.get('seen', 0);
+let seen = store.get('seen', 0), zone = store.get('zone', 'Asia/Tehran'); if (!(zone in ZONES)) zone = 'Asia/Tehran';
+$('zone').append(...Object.entries(ZONES).map(([k, v]) => new Option(v, k))); $('zone').value = zone; $('zone').setAttribute('aria-label', t('zone'));
+$('zone').onchange = () => { zone = $('zone').value; store.set('zone', zone); showBoard(); };
 function showBoard() {
-  const all = board.list(), key = JSON.stringify(all.map(x => [x.m.id, x.on.length > 0, x.ev?.created_at > seen])), off = !Object.values(board.links).some(l => l.ready);
+  const all = board.list(), key = zone + JSON.stringify(all.map(x => [x.m.id, x.on.length > 0, x.ev?.created_at > seen])), off = !Object.values(board.links).some(l => l.ready);
   $('stores').textContent = off && family ? t('storesOff') : ''; if (key === showBoard.key) return; showBoard.key = key;
   const o = $('msgs'), end = o.scrollHeight - o.scrollTop - o.clientHeight < 80 || !o.children.length;
   o.replaceChildren(...all.slice(-100).map(({ m, ev, on }) => {
     const li = document.createElement('li'), b = document.createElement('b'), x = document.createElement('button'), p = document.createElement('p'), s = document.createElement('small'), mine = m.from === me.dev;
     const fresh = !mine && ev?.created_at > seen; li.className = fresh ? 'new' : '';
     b.dir = p.dir = 'auto'; b.textContent = m.name || t('family'); p.textContent = m.t === 'missed' ? t('tried') : m.text;
-    s.textContent = new Date(m.ts * 1000).toLocaleString('fa-IR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (mine ? ' · ' + t(on.length ? 'sent' : 'waiting') : fresh ? ' · ' + t('isNew') : '');
+    s.textContent = new Date(m.ts * 1000).toLocaleString('fa-IR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: zone || undefined }) + (mine ? ' · ' + t(on.length ? 'sent' : 'waiting') : fresh ? ' · ' + t('isNew') : '');
     x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', t('remove')); x.onclick = () => { if (confirm(t('removeQ'))) board.remove(m.id); };
     li.append(b, x, p, s); return li;
   }));
@@ -162,10 +161,9 @@ $('useForm').onsubmit = e => {
 };
 $('goBack').onclick = () => enter(links[1]);
 $('changeCode').onclick = () => { $('linkBox').open = false; enter(''); $('useInput').value = page() + '#r=' + links[0]; scrollTo(0, 0); }; // back to the first page
-$('callBtn').onclick = () => call.start(myName(), true).catch(e => { console.error(e); call.close('failed'); });
-$('linkBtn').onclick = () => call.start(myName()).catch(e => { console.error(e); call.close('failed'); });
+$('callBtn').onclick = () => call.start(myName()).catch(e => { console.error(e); call.close('failed'); });
 $('yes').onclick = () => call.accept(myName()).catch(e => { console.error(e); call.close('failed'); });
-$('no').onclick = () => { if (call.auto && call.caller && call.st === 'link') missed(); if (call.auto && call.id && !['live', 'conn'].includes(call.st)) meet.send({ t: call.caller ? 'cancel' : 'no', id: call.id }); call.hangup(); };
+$('no').onclick = () => { if (call.caller && call.st === 'link') missed(); if (call.id && !['live', 'conn'].includes(call.st)) meet.send({ t: call.caller ? 'cancel' : 'no', id: call.id }); call.hangup(); };
 $('mute').onclick = () => call.mute(); $('cam').onclick = () => {
   const busy = call.st === 'live' || call.st === 'conn'; call.want = busy ? !call.video : !call.want;
   if (busy) call.camera(); else show();
@@ -178,20 +176,6 @@ async function copy(box) {
 }
 $('copyFamily').onclick = () => copy($('familyLink')); $('copyMine').onclick = () => copy($('myLink'));
 document.querySelectorAll('.link').forEach(e => e.onclick = () => e.select());
-async function paste(s) {
-  const m = s.match(/#a=([\w-]+)/); if (!m) { toast(t(/#c=/.test(s) ? 'wrongReply' : 'noPaste')); return; }
-  const c = code.unpack(m[1]); if (!c) toast(t('badLink')); else if (!await call.reply(c)) toast(t('wrongReply'));
-}
-$('pasteBtn').onclick = async () => { let s; try { s = await navigator.clipboard.readText(); } catch { toast(t('noPaste')); $('replyBox').focus(); return; } paste(s); };
-$('replyBox').oninput = e => { if (/#a=/.test(e.target.value)) paste(e.target.value); };
-// Once pasting was allowed, coming back with the copied reply is enough.
-addEventListener('focus', async () => {
-  if (call.st !== 'link' || call.auto) return;
-  try {
-    if ((await navigator.permissions.query({ name: 'clipboard-read' })).state !== 'granted') return;
-    const m = (await navigator.clipboard.readText()).match(/#a=([\w-]+)/); if (m) await call.reply(code.unpack(m[1]));
-  } catch {}
-});
 let away = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { away = Date.now(); if (call.st === 'idle') board.pause(); return; }
@@ -201,33 +185,23 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('beforeunload', e => { if (call.st === 'live') e.preventDefault(); });
 
-// ---- Start. Tapping the reply link on the caller's phone opens a second page, which hands the reply to the waiting one.
-const tabs = new BroadcastChannel('gap');
-tabs.onmessage = async e => {
-  if (e.data.reply && call.st === 'link') { const c = code.unpack(e.data.reply); if (c && await call.reply(c)) tabs.postMessage({ got: c.id }); }
-  if (e.data.got && e.data.got === start.waits) { start.waits = null; $('intro').textContent = t('handed'); toast(t('handed')); }
-};
+// ---- Start
 function start() {
   for (const k of ['group', 'msgs', 'read', 'slot', 'joined', 'setup', 'cam', 'lang', 'dev', 'key', 'members', 'ice', 'seq', 'epoch', 'nid']) localStorage.removeItem('gap.' + k); // left by earlier versions
-  const [, kind, s] = location.hash.match(/^#([car])=([\w-]+)$/) || [];
+  const [, s] = location.hash.match(/^#r=([\w-]+)$/) || [];
   if (location.hash) history.replaceState(null, '', location.pathname);
   $('name').value = store.get('name', ''); $('home').hidden = false; words();
-  if (!self.RTCPeerConnection || !navigator.mediaDevices) { $('intro').textContent = t('old'); $('callBtn').disabled = true; return; }
+  if (!self.RTCPeerConnection || !navigator.mediaDevices) $('intro').textContent = t('old'); // messages still work
   const sw = navigator.serviceWorker;
   if (sw && !start.sw) {
     start.sw = true; sw.register('sw.js').catch(console.warn);
     if (sw.controller) sw.addEventListener('controllerchange', () => { if (call.st === 'idle') location.reload(); }); // a new version takes over at once
   }
-  const next = kind === 'r' && isFamily(s) ? s : family; // a link always leads straight inside
+  const next = s && isFamily(s) ? s : family; // a link always leads straight inside
   me.name = $('name').value; if (next) enter(next); else { if (links[0]) $('useInput').value = page() + '#r=' + links[0]; showRoom(); }
-  if (kind === 'r' && !isFamily(s)) toast(t('badLink'));
-  if (!kind || kind === 'r') return;
-  const c = code.unpack(s);
-  if (!c) toast(t('badLink'));
-  else if (kind === 'c') call.ring(c);
-  else { start.waits = c.id; tabs.postMessage({ reply: s }); setTimeout(() => { if (start.waits) { $('intro').textContent = t('noCall'); toast(t('noCall')); } }, 3000); }
+  if (s && !isFamily(s)) toast(t('badLink'));
 }
 addEventListener('pagehide', () => { meet.send({ t: 'bye' }); });
 addEventListener('online', () => { if (family && call.st === 'idle') enter(family); });
-addEventListener('hashchange', () => { if (call.st === 'idle') start(); else { const m = location.hash.match(/^#a=([\w-]+)$/); history.replaceState(null, '', location.pathname); if (m) paste('#a=' + m[1]); } });
+addEventListener('hashchange', () => { if (call.st === 'idle') start(); else history.replaceState(null, '', location.pathname); });
 start();

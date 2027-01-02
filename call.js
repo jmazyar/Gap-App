@@ -1,11 +1,11 @@
 'use strict';
 // The call itself. The caller's code and the callee's reply code carry the connection details. They travel through
-// the meeting point (auto) or, as a backup, as links that people send. Sound and picture go directly between devices.
+// the meeting point. Sound and picture go directly between devices.
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
 const code = {
-  // Keep only what differs between devices, so the link stays short.
+  // Keep only what differs between devices, so the code stays short.
   pack(sdp, id, name) {
     const one = r => sdp.match(r)?.[1] ?? '', cands = new Map();
     for (const m of sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ (host|srflx)/gi)) cands.set(m[1] + ' ' + m[2], [m[1], +m[2], m[3] === 'host' ? 0 : 1]);
@@ -38,7 +38,7 @@ const code = {
 };
 
 const LEVELS = [{ scale: 1, fps: 12, br: 130000 }, { scale: 2, fps: 5, br: 50000 }, { scale: 2, fps: 1, br: 25000 }, null];
-// States: idle, mic, make, link (caller waits for the reply), in (link opened), wait (reply made), conn, live
+// States: idle, mic, make, link (ringing, waiting for the reply), in (being called), wait (reply made), conn, live
 const call = {
   st: 'idle', want: true, over: new Set(), run: 0, k: 0, on() {}, note() {}, stats() {}, relay() {}, // want: start the camera when the call connects
   set(st) { this.st = st; this.on(); },
@@ -54,9 +54,9 @@ const call = {
     if (run !== this.run) { a.stop(); return false; }
     this.audio = a; this.set('make'); return true;
   },
-  async start(name, auto = false) {
+  async start(name) {
     if (this.st !== 'idle') return;
-    this.auto = auto; this.caller = true;
+    this.caller = true;
     this.set('mic');
     try { if (!await this.mic()) return; } catch { this.close('noMic'); return; }
     const id = this.id = b64u(crypto.getRandomValues(new Uint8Array(9))), pc = this.make();
@@ -66,7 +66,7 @@ const call = {
     if (!await found) return;
     this.mine = code.pack(pc.localDescription.sdp, id, name); this.set('link');
   },
-  ring(c, auto = false) { if (this.st !== 'idle') return; Object.assign(this, { auto, peerCode: c, id: c.id, name: c.name }); this.set('in'); },
+  ring(c) { if (this.st !== 'idle') return; Object.assign(this, { peerCode: c, id: c.id, name: c.name }); this.set('in'); },
   async accept(name) {
     if (this.st !== 'in') return;
     const c = this.peerCode; this.set('mic');
@@ -93,11 +93,11 @@ const call = {
     this.audio?.stop(); this.video?.stop();
     this.run++; if (this.id) this.over.add(this.id);
     const pc = this.pc; setTimeout(() => pc?.close(), 300); // lets the goodbye leave first
-    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, name: '', mine: '', peerCode: null, theirs: false, muted: false, auto: false, caller: false, peer: null, want: true, k: 0, fixed: 0 }); // every call starts as a video call
+    Object.assign(this, { pc: null, audio: null, video: null, remote: null, dc: null, id: null, name: '', mine: '', peerCode: null, theirs: false, muted: false, caller: false, peer: null, want: true, k: 0, fixed: 0 }); // every call starts as a video call
     this.set('idle'); if (why) this.note(why);
   },
   watch() { clearTimeout(this.endT); this.endT = setTimeout(() => this.close('failed'), 60000); },
-  // Browsers stop trying after some seconds, but people need minutes to pass the reply on.
+  // Browsers stop trying after some seconds, but the reply may take longer on a bad connection.
   // Offering the same addresses again under a new number makes the browser try again and keeps the router open.
   poke() {
     clearInterval(this.pokeT); let n = 0; const pc = this.pc;
