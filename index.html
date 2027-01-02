@@ -16,12 +16,12 @@
   <h1>گپ</h1>
   <p id="intro" hidden>برای تماس تصویری، لینک را در کرومِ به‌روز باز کنید. پیام‌ها همین‌جا کار می‌کنند.</p>
   <section id="join" hidden>
+    <div id="mine" hidden><h2>گروه‌های من</h2><div id="list"></div></div>
     <form id="useForm">
-      <label><span>لینک خانواده</span><input id="useInput" placeholder="لینک را اینجا بچسبانید" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label><span>لینک گروه</span><input id="useInput" placeholder="لینک را اینجا بچسبانید" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <button class="main">ورود</button>
     </form>
-    <button id="goBack" hidden>باز کردن لینک قبلی من</button>
-    <button id="newCode">ساختن لینک خانوادهٔ جدید</button>
+    <button id="newCode">ساختن لینک گروه جدید</button>
     <small>فقط نفر اول لینک تازه می‌سازد. بقیه با لینکی که برایشان فرستاده شده وارد می‌شوند.</small>
   </section>
   <section id="room" hidden>
@@ -35,8 +35,8 @@
       <label id="nameBox"><span>نام شما</span><input id="name" form="write" maxlength="30" autocomplete="given-name"></label>
     </section>
     <details id="linkBox">
-      <summary>لینک خانواده</summary>
-      <input id="familyLink" aria-label="لینک خانواده" class="link" dir="ltr" readonly>
+      <summary>لینک گروه</summary>
+      <input id="familyLink" aria-label="لینک گروه" class="link" dir="ltr" readonly>
       <div class="row"><button id="copyFamily">کپی لینک</button><button id="changeCode">تغییر لینک</button></div>
     </details>
   </section>
@@ -49,8 +49,8 @@
   <div id="who"><h2 id="peer"></h2><p id="cs" role="status"></p><small id="stats"></small></div>
   <div id="steps" hidden>
     <ul id="people"></ul>
-    <p id="step1">اگر کسی اینجا نیست، لینک خانواده را دوباره بفرستید و همین‌جا منتظر بمانید. هر کس آن را باز کند، تماس برایش زنگ می‌خورد.</p>
-    <input id="myLink" aria-label="لینک خانواده" class="link" dir="ltr" readonly>
+    <p id="step1">اگر کسی اینجا نیست، لینک گروه را دوباره بفرستید و همین‌جا منتظر بمانید. هر کس آن را باز کند، تماس برایش زنگ می‌خورد.</p>
+    <input id="myLink" aria-label="لینک گروه" class="link" dir="ltr" readonly>
     <button class="main" id="copyMine">کپی لینک</button>
   </div>
   <nav>

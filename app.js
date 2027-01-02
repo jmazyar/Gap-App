@@ -2,10 +2,10 @@
 const T = {
   app: 'گپ',
   needName: 'اول نام خود را بنویسید',
-  useBad: 'این لینک خانواده نیست',
+  useBad: 'این لینک گروه نیست',
   off: 'در حال اتصال…', alone: 'فعلاً کسی اینجا نیست', here: 'اینجاست', noAnswer: 'کسی پاسخ نداد', declined: 'تماس را رد کرد', missed: 'تماس بی‌پاسخ', elsewhere: 'شخص دیگری پاسخ داد',
   remove: 'پاک کردن پیام', removeQ: 'این پیام برای همه پاک شود؟', noMsgs: 'هنوز پیامی نیست', waiting: 'در انتظار ارسال', sent: 'ارسال شد', tried: 'تماس تصویری بی‌پاسخ', isNew: 'تازه', storesOff: 'صندوق پیام در دسترس نیست. پیام‌ها روی همین گوشی منتظر می‌مانند.',
-  decline: 'رد تماس', cancel: 'لغو', hang: 'پایان', family: 'خانواده',
+  decline: 'رد تماس', cancel: 'لغو', hang: 'پایان', member: 'عضو گروه', group: 'گروه',
   sMic: 'لطفاً اجازهٔ میکروفون بدهید', sMake: 'در حال آماده‌سازی…', sLink: 'در حال زنگ زدن…', sWait: 'در حال اتصال…', sIn: 'می‌خواهد با شما تماس بگیرد', sConn: 'در حال اتصال…', sLive: 'وصل شد', weak: 'اتصال ضعیف', mb: 'مگابایت',
   you: 'شما', inCall: 'در این تماس', busy: 'در تماس', online: 'آنلاین',
   badLink: 'لینک درست نیست یا کامل کپی نشده است', copied: 'کپی شد. آن را در پیام‌رسان بچسبانید.',
@@ -66,22 +66,33 @@ async function wake(on) {
 const isFamily = s => /^[\w-]{22}$/.test(s);
 let family = isFamily(store.get('code', '')) ? store.get('code') : '', links = store.get('links', [family]).filter(isFamily), carried = '', carryT, ringT, rang = 0;
 function showRoom() {
-  const on = meet.online(); $('join').hidden = !!family; $('room').hidden = !family; $('goBack').hidden = !links[1]; $('familyLink').value = family && page() + '#r=' + family;
+  const on = meet.online(); $('join').hidden = !!family; $('room').hidden = !family; $('familyLink').value = family && page() + '#r=' + family;
   $('callBtn').disabled = !meet.ready() || !self.RTCPeerConnection || !navigator.mediaDevices;
   const place = $(me.name ? 'linkBox' : 'board'); // the name is asked for under the messages, and once known it is folded away with the link
   if ($('nameBox').parentNode !== place && document.activeElement !== $('name')) place.append($('nameBox'));
-  $('state').textContent = !meet.ready() ? t('off') : on.length ? on.map(p => (p.name || t('family')) + (p.busy ? ' (' + t('busy') + ')' : '')).join('، ') + ' ' + t('here') : t('alone');
+  $('state').textContent = !meet.ready() ? t('off') : on.length ? on.map(p => (p.name || t('member')) + (p.busy ? ' (' + t('busy') + ')' : '')).join('، ') + ' ' + t('here') : t('alone');
 }
 function showPeople() {
   const busy = call.st === 'live' || call.st === 'conn', row = (name, note) => {
     const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('small'); a.dir = 'auto'; a.textContent = name; b.textContent = note; li.append(a, b); return li;
   };
   const others = Object.entries(meet.people).filter(([dev]) => !busy || dev !== call.peer).map(([, p]) => p).filter(p => meet.online().includes(p));
-  $('people').replaceChildren(...(busy ? [row(t('you'), t('inCall')), row(call.name || t('family'), t('inCall'))] : []), ...others.map(p => row(p.name || t('family'), t(p.busy ? 'busy' : 'online'))));
+  $('people').replaceChildren(...(busy ? [row(t('you'), t('inCall')), row(call.name || t('member'), t('inCall'))] : []), ...others.map(p => row(p.name || t('member'), t(p.busy ? 'busy' : 'online'))));
 }
-meet.change = () => { showRoom(); showPeople(); };
+meet.change = () => { showRoom(); showPeople(); remember(); };
+// The families this phone has opened, newest first. Each is shown by the names of its people.
+const about = store.get('about', {});
+function remember() {
+  if (!family || board.family !== family) return;
+  const who = [...new Set([...board.list().filter(x => x.m.from !== me.dev).map(x => x.m.name).reverse(), ...meet.online().map(p => p.name)])].filter(Boolean).slice(0, 4).join('، ');
+  if (who && who !== about[family]) { about[family] = who; store.set('about', about); }
+}
+function showMine() {
+  $('mine').hidden = !links.length;
+  $('list').replaceChildren(...links.map(c => { const b = document.createElement('button'); b.dir = 'auto'; b.textContent = about[c] || t('group') + ' ' + c.slice(0, 4); b.onclick = () => enter(c); return b; }));
+}
 function enter(c) {
-  if (c) store.set('links', links = [c, ...links.filter(x => x !== c)].slice(0, 5)); // so a link replaced by mistake can be restored
+  if (c) store.set('links', links = [c, ...links.filter(x => x !== c)].slice(0, 8)); else showMine();
   family = c; store.set('code', c); myName(); showRoom();
   if (c) { meet.join(c, me).catch(console.error); board.start(c).catch(console.error); } else { meet.leave(); board.stop(); }
 }
@@ -125,7 +136,7 @@ function showBoard() {
   o.replaceChildren(...all.slice(-100).map(({ m, ev, on }) => {
     const li = document.createElement('li'), b = document.createElement('b'), x = document.createElement('button'), p = document.createElement('p'), s = document.createElement('small'), mine = m.from === me.dev;
     const fresh = !mine && ev?.created_at > seen; li.className = fresh ? 'new' : '';
-    b.dir = p.dir = 'auto'; b.textContent = m.name || t('family'); p.textContent = m.t === 'missed' ? t('tried') : m.text;
+    b.dir = p.dir = 'auto'; b.textContent = m.name || t('member'); p.textContent = m.t === 'missed' ? t('tried') : m.text;
     s.textContent = new Date(m.ts * 1000).toLocaleString(zone === 'Asia/Tehran' ? 'fa-IR' : 'fa-IR-u-ca-gregory', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: zone }) + (mine ? ' · ' + t(on.length ? 'sent' : 'waiting') : fresh ? ' · ' + t('isNew') : '');
     x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', t('remove')); x.onclick = () => { if (confirm(t('removeQ'))) board.remove(m.id); };
     li.append(b, x, p, s); return li;
@@ -134,7 +145,7 @@ function showBoard() {
   if (end) o.scrollTop = 1e9;
   if (!document.hidden) store.set('seen', Math.max(store.get('seen', 0), ...all.map(x => x.ev?.created_at || 0)));
 }
-board.change = showBoard;
+board.change = () => { showBoard(); remember(); };
 $('write').onsubmit = e => { e.preventDefault(); const text = $('text').value.trim(); if (!text || !named()) return; if (!board.post({ t: 'msg', from: me.dev, name: myName(), text })) return; $('text').value = ''; $('msgs').scrollTop = 1e9; };
 // A call nobody answered leaves a note, unless it was cancelled right away.
 const missed = () => { if (Date.now() - rang > 10000) board.post({ t: 'missed', from: me.dev, name: me.name }); };
@@ -150,8 +161,7 @@ $('useForm').onsubmit = e => {
   if (!isFamily(c)) { toast(t('useBad')); return; }
   $('useInput').value = ''; enter(c);
 };
-$('goBack').onclick = () => enter(links[1]);
-$('changeCode').onclick = () => { $('linkBox').open = false; enter(''); $('useInput').value = page() + '#r=' + links[0]; scrollTo(0, 0); }; // back to the first page
+$('changeCode').onclick = () => { $('linkBox').open = false; enter(''); scrollTo(0, 0); }; // back to the first page
 $('callBtn').onclick = () => call.start(myName()).catch(e => { console.error(e); call.close('failed'); });
 $('yes').onclick = () => call.accept(myName()).catch(e => { console.error(e); call.close('failed'); });
 $('no').onclick = () => { if (call.caller && call.st === 'link') missed(); if (call.id && !['live', 'conn'].includes(call.st)) meet.send({ t: call.caller ? 'cancel' : 'no', id: call.id }); call.hangup(); };
@@ -188,7 +198,7 @@ function start() {
     if (sw.controller) sw.addEventListener('controllerchange', () => { if (call.st === 'idle') location.reload(); }); // a new version takes over at once
   }
   const next = s && isFamily(s) ? s : family; // a link always leads straight inside
-  me.name = $('name').value; if (next) enter(next); else { if (links[0]) $('useInput').value = page() + '#r=' + links[0]; showRoom(); }
+  me.name = $('name').value; if (next) enter(next); else { showMine(); showRoom(); }
   if (s && !isFamily(s)) toast(t('badLink'));
 }
 addEventListener('pagehide', () => { meet.send({ t: 'bye' }); });

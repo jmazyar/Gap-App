@@ -140,22 +140,22 @@ const tests = {
   async firstPage() {
     const probe = await person('', URL0); assert.equal(await probe.evaluate(() => { const all = document.body.cloneNode(true); all.querySelectorAll('script').forEach(x => x.remove()); return Object.values(T).concat(document.title, all.textContent, [...all.querySelectorAll('[placeholder],[aria-label]')].flatMap(x => [x.placeholder || '', x.getAttribute('aria-label') || ''])).filter(x => /[a-z]/i.test(x)).join(); }), '', 'Persian only'); assert.ok(await probe.isHidden('#intro')); await shut(probe);
     const old = URL0 + '#r=' + 'F'.repeat(21) + 'A', a = await person('Ali'), b = await person('Sara', old); await a.screenshot({ path: 'shots/first-page.png' });
-    assert.ok(await a.isVisible('#useInput') && await a.isHidden('#callBtn') && await a.isHidden('#text') && await a.isHidden('#goBack'));
+    assert.ok(await a.isVisible('#useInput') && await a.isHidden('#callBtn') && await a.isHidden('#text') && await a.isHidden('#mine'));
     const join = async s => { await a.fill('#useInput', s); await a.click('#useForm button'); }, using = () => a.inputValue('#familyLink');
-    await join('hello'); await a.locator('#toast', { hasText: 'لینک خانواده نیست' }).waitFor(); await join('our link: ' + old + ' '); await sees(a, 'Sara');
+    await join('hello'); await a.locator('#toast', { hasText: 'لینک گروه نیست' }).waitFor(); await join('our link: ' + old + ' '); await sees(a, 'Sara');
     assert.ok(await a.isHidden('#useInput') && await a.isVisible('#callBtn') && await a.isVisible('#text')); await a.screenshot({ path: 'shots/inside.png' });
     await a.waitForFunction(() => board.pub); await a.fill('#text', 'in the old family'); await a.click('#write button'); await a.locator('#msgs li', { hasText: 'ارسال شد' }).waitFor({ timeout: 20000 });
     await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.click('#newCode'); const fresh = await using(); assert.notEqual(fresh, old); await a.locator('#msgs li', { hasText: 'هنوز پیامی نیست' }).waitFor({ timeout: 10000 });
     await a.click('#linkBox > summary'); await a.click('#changeCode'); await join(old); await sees(a, 'Sara'); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 });
-    await a.click('#linkBox > summary'); await a.click('#changeCode'); assert.equal(await a.inputValue('#useInput'), old); await a.click('#goBack'); assert.equal(await using(), fresh);
-    await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.click('#goBack'); assert.equal(await using(), old); await a.reload(); await sees(a, 'Sara'); // remembered: no first page
+    await a.click('#linkBox > summary'); await a.click('#changeCode'); assert.equal(await a.locator('#list button').count(), 2); await a.screenshot({ path: 'shots/my-families.png' }); await a.locator('#list button').nth(1).click(); assert.equal(await using(), fresh);
+    await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.locator('#list button', { hasText: 'Sara' }).click(); assert.equal(await using(), old); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 }); await a.reload(); await sees(a, 'Sara'); // remembered: no first page
     // Somebody new who opens the link is inside at once; the name is asked for with the first message only.
-    const c = await person('', old); await c.locator('#callBtn:enabled').waitFor({ timeout: 20000 }); assert.ok(await c.isHidden('#join') && await c.isVisible('#text') && await c.isVisible('#name')); await sees(b, 'خانواده'); await c.screenshot({ path: 'shots/newcomer.png' });
+    const c = await person('', old); await c.locator('#callBtn:enabled').waitFor({ timeout: 20000 }); assert.ok(await c.isHidden('#join') && await c.isVisible('#text') && await c.isVisible('#name')); await sees(b, 'عضو گروه'); await c.screenshot({ path: 'shots/newcomer.png' });
     await c.waitForFunction(() => board.pub); await c.fill('#text', 'first words'); await c.click('#write button'); await c.locator('#toast', { hasText: 'نام خود را' }).waitFor(); assert.equal(await c.inputValue('#text'), 'first words');
     await c.fill('#name', 'Reza'); await c.press('#name', 'Enter'); await b.locator('#msgs li', { hasText: 'first words' }).filter({ hasText: 'Reza' }).waitFor({ timeout: 20000 }); await sees(b, 'Reza');
     await c.click('#text'); assert.ok(await c.isHidden('#name')); await c.click('#linkBox > summary'); assert.equal(await c.inputValue('#name'), 'Reza');
     // A link to another family also leads straight there, and the earlier one can be opened again.
-    const other = URL0 + '#r=' + 'G'.repeat(21) + 'A'; await c.goto(other); await c.waitForFunction(x => document.getElementById('familyLink').value === x, other); await c.click('#changeCode'); await c.click('#goBack'); assert.equal(await c.inputValue('#familyLink'), old); await shut(a, b, c);
+    const other = URL0 + '#r=' + 'G'.repeat(21) + 'A'; await c.goto(other); await c.waitForFunction(x => document.getElementById('familyLink').value === x, other); await c.click('#changeCode'); await c.locator('#list button').nth(1).click(); assert.equal(await c.inputValue('#familyLink'), old); await shut(a, b, c);
   },
   // A first visit on a very slow line, and a second one without any internet.
   async slowLine() {
