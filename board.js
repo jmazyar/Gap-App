@@ -26,7 +26,7 @@ const sig = {
   // key: { d: secret number with even public point, x: public key bytes }
   key(seed) { const d = sig.num(seed) % (sig.N - 1n) + 1n, q = sig.mul(d); return { d: q[1] & 1n ? sig.N - d : d, x: sig.raw(q[0]) }; },
   async sign(key, msg) {
-    const k0 = await sig.tag('BIP0340/nonce', crypto.getRandomValues(new Uint8Array(32)), key.x, msg), r = sig.mul(k0), k = r[1] & 1n ? sig.N - k0 : k0, rx = sig.raw(r[0]);
+    const k0 = await sig.tag('BIP0340/nonce', rnd(32), key.x, msg), r = sig.mul(k0), k = r[1] & 1n ? sig.N - k0 : k0, rx = sig.raw(r[0]);
     return sig.hex(sig.join(rx, sig.raw((k + await sig.tag('BIP0340/challenge', rx, key.x, msg) * key.d) % sig.N)));
   }
 };
@@ -40,11 +40,9 @@ const board = {
   async start(family) {
     if (this.family === family) { this.connect(); return; }
     this.stop(); this.family = family; const run = ++this.run;
-    const base = await crypto.subtle.importKey('raw', unb64(family), 'HKDF', false, ['deriveBits']);
-    const derive = info => crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: bytes(info) }, base, 256);
-    const box = await crypto.subtle.importKey('raw', await derive('gap board'), 'AES-GCM', false, ['encrypt', 'decrypt']), key = sig.key(new Uint8Array(await derive('gap board sign')));
+    const lock = await box.key(await box.bits(family, 'gap board', 256)), key = sig.key(await box.bits(family, 'gap board sign', 256));
     if (run !== this.run) return;
-    this.box = box; this.key = key; this.pub = sig.hex(key.x); this.items = new Map(); this.sync = {}; this.chain = Promise.resolve();
+    this.box = lock; this.key = key; this.pub = sig.hex(key.x); this.items = new Map(); this.sync = {}; this.chain = Promise.resolve();
     const old = store.get('board'); if (old?.pub === this.pub) { this.items = new Map(old.items); this.sync = old.sync; }
     for (const [id, x] of this.items) if (x.ev && x.ev.created_at < this.now() - KEEP) this.items.delete(id);
     this.change(); this.clock(); this.connect();
@@ -96,7 +94,7 @@ const board = {
     const x = this.items.get(id);
     if (x?.ev?.id === ev.id) { if (!x.on.includes(url)) { x.on.push(url); if (l.ready) this.save(); } return; }
     if (x && (!x.ev || x.ev.created_at >= ev.created_at)) { l.old.add(id); return; } // this store has an older version
-    let m; try { const d = unb64(ev.content); m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, this.box, d.slice(12)))); } catch { return; }
+    let m; try { m = await box.open(this.box, unb64(ev.content)); } catch { return; }
     if (m.id !== id) return;
     this.items.set(id, { m, ev, on: [url] }); if (l.ready) this.save();
   },
@@ -105,14 +103,13 @@ const board = {
     if (!Object.values(this.links).some(l => l.ready)) return;
     for (const [id, x] of this.items) if (!x.ev) {
       this.connect(true);
-      const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.box, bytes(JSON.stringify(x.m))));
-      const at = Math.max(this.now(), (x.after || 0) + 1), ev = { pubkey: this.pub, created_at: at, kind: KIND, tags: [['d', id], ['expiration', String(at + KEEP)]], content: btoa(String.fromCharCode(...iv, ...ct)) };
+      const at = Math.max(this.now(), (x.after || 0) + 1), ev = { pubkey: this.pub, created_at: at, kind: KIND, tags: [['d', id], ['expiration', String(at + KEEP)]], content: btoa(String.fromCharCode(...await box.seal(this.box, x.m))) };
       const hash = await sig.sha(bytes(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content]))); ev.id = sig.hex(hash); ev.sig = await sig.sign(this.key, hash);
       x.ev = ev; x.on = []; delete x.no; delete x.after; for (const u of BOARD) this.put(u, x);
     }
     this.save();
   },
-  post(m) { if (!this.pub) return false; const id = b64u(crypto.getRandomValues(new Uint8Array(9))); this.items.set(id, { m: { ...m, id, ts: this.now() }, ev: null, on: [] }); this.save(); this.queue(() => this.flush()); return true; },
+  post(m) { if (!this.pub) return false; const id = b64u(rnd(9)); this.items.set(id, { m: { ...m, id, ts: this.now() }, ev: null, on: [] }); this.save(); this.queue(() => this.flush()); return true; },
   // A deleted message is replaced by an empty marker, in the stores and on every phone.
   remove(id) { this.queue(() => { const x = this.items.get(id); if (!x) return; if (!x.ev) this.items.delete(id); else this.items.set(id, { m: { id, ts: x.m.ts, del: 1 }, ev: null, on: [], after: x.ev.created_at }); this.save(); return this.flush(); }); }
 };

@@ -3,6 +3,13 @@
 // all used at the same time. Only a few small encrypted messages pass here; sound and picture never do.
 const MEET = self.GAP_MEET || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const bytes = s => new TextEncoder().encode(s);
+// Keys come from the family link; seal and open encrypt and decrypt one object.
+const box = {
+  bits: async (code, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: bytes(info) }, await crypto.subtle.importKey('raw', unb64(code), 'HKDF', false, ['deriveBits']), n)),
+  key: raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']),
+  async seal(key, o) { const iv = rnd(12); return Uint8Array.from([...iv, ...new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes(JSON.stringify(o))))]); },
+  open: async (key, d) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, key, d.slice(12))))
+};
 const mqtt = {
   str: s => { const b = bytes(s); return [b.length >> 8, b.length & 255, ...b]; },
   packet(type, body) { const len = []; let n = body.length; do { len.push(n % 128 | (n > 127 ? 128 : 0)); n = n >> 7; } while (n); return new Uint8Array([type, ...len, ...body]); },
@@ -37,9 +44,7 @@ const meet = {
   online() { return Object.values(this.people).filter(p => Date.now() - p.at < 75000); },
   async join(code, me) {
     this.leave(); const run = this.run; this.me = me;
-    const base = await crypto.subtle.importKey('raw', unb64(code), 'HKDF', false, ['deriveBits']);
-    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: bytes('gap family') }, base, 384));
-    const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    const bits = await box.bits(code, 'gap family', 384), key = await box.key(bits.slice(0, 32));
     if (run !== this.run) return;
     this.key = key; this.topic = 'gap/' + b64u(bits.slice(32));
     MEET.forEach((u, i) => setTimeout(() => this.open(u, i, run, 2000), i < 2 ? 0 : 6000)); // not all at once: each costs about 7 KB on a slow line
@@ -57,13 +62,11 @@ const meet = {
   leave() { this.run++; clearInterval(this.timer); this.links.forEach(l => l?.close()); this.links = []; this.people = {}; this.change(); },
   async send(o) {
     if (!this.ready()) return;
-    const iv = crypto.getRandomValues(new Uint8Array(12)), key = this.key;
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes(JSON.stringify({ ...o, n: b64u(iv), from: this.me.dev, name: this.me.name, busy: this.busy || undefined }))));
-    const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+    const all = await box.seal(this.key, { ...o, n: b64u(rnd(9)), from: this.me.dev, name: this.me.name, busy: this.busy || undefined });
     this.links.forEach(l => l?.publish(all));
   },
   async take(d) {
-    let o; try { o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, this.key, d.slice(12)))); } catch { return; }
+    let o; try { o = await box.open(this.key, d); } catch { return; }
     if (o.from === this.me.dev || this.seen.has(o.n)) return; // each message arrives once per service
     this.seen.add(o.n); if (this.seen.size > 500) this.seen = new Set([...this.seen].slice(-250));
     if (o.t === 'bye') delete this.people[o.from]; else this.people[o.from] = { name: String(o.name || '').slice(0, 30), at: Date.now(), busy: !!o.busy };

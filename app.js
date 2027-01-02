@@ -1,19 +1,16 @@
 'use strict';
 const T = {
-  app: 'گپ', name: 'نام شما', start: 'تماس تصویری', test: 'تست اتصال', intro: 'تماس تصویری و پیام خانوادگی، بدون ثبت‌نام.',
-  needLink: 'فقط نفر اول لینک تازه می‌سازد. بقیه با لینکی که برایشان فرستاده شده وارد می‌شوند.', newCode: 'ساختن لینک خانوادهٔ جدید', familyLink: 'لینک خانواده', copy: 'کپی لینک', changeCode: 'تغییر لینک', needName: 'اول نام خود را بنویسید',
-  useJoin: 'ورود', usePaste: 'لینک را اینجا بچسبانید', useBad: 'این لینک خانواده نیست', goBack: 'باز کردن لینک قبلی من',
+  app: 'گپ',
+  needName: 'اول نام خود را بنویسید',
+  useBad: 'این لینک خانواده نیست',
   off: 'در حال اتصال…', alone: 'فعلاً کسی اینجا نیست', here: 'اینجاست', noAnswer: 'کسی پاسخ نداد', declined: 'تماس را رد کرد', missed: 'تماس بی‌پاسخ', elsewhere: 'شخص دیگری پاسخ داد',
-  zone: 'ساعت پیام‌ها', board: 'پیام‌ها', write: 'پیامی بگذارید…', send: 'فرستادن', remove: 'پاک کردن پیام', removeQ: 'این پیام برای همه پاک شود؟', noMsgs: 'هنوز پیامی نیست', waiting: 'در انتظار ارسال', sent: 'ارسال شد', tried: 'تماس تصویری بی‌پاسخ', isNew: 'تازه', storesOff: 'صندوق پیام در دسترس نیست. پیام‌ها روی همین گوشی منتظر می‌مانند.',
-  answer: 'پاسخ', decline: 'رد تماس', cancel: 'لغو', hang: 'پایان', mute: 'بی‌صدا', camera: 'دوربین', flip: 'چرخش', family: 'خانواده',
+  remove: 'پاک کردن پیام', removeQ: 'این پیام برای همه پاک شود؟', noMsgs: 'هنوز پیامی نیست', waiting: 'در انتظار ارسال', sent: 'ارسال شد', tried: 'تماس تصویری بی‌پاسخ', isNew: 'تازه', storesOff: 'صندوق پیام در دسترس نیست. پیام‌ها روی همین گوشی منتظر می‌مانند.',
+  decline: 'رد تماس', cancel: 'لغو', hang: 'پایان', family: 'خانواده',
   sMic: 'لطفاً اجازهٔ میکروفون بدهید', sMake: 'در حال آماده‌سازی…', sLink: 'در حال زنگ زدن…', sWait: 'در حال اتصال…', sIn: 'می‌خواهد با شما تماس بگیرد', sConn: 'در حال اتصال…', sLive: 'وصل شد', weak: 'اتصال ضعیف', mb: 'مگابایت',
-  info: 'افراد و لینک', you: 'شما', inCall: 'در این تماس', busy: 'در تماس', online: 'آنلاین',
-  waitStep: 'اگر کسی اینجا نیست، لینک خانواده را دوباره بفرستید و همین‌جا منتظر بمانید. هر کس آن را باز کند، تماس برایش زنگ می‌خورد.',
+  you: 'شما', inCall: 'در این تماس', busy: 'در تماس', online: 'آنلاین',
   badLink: 'لینک درست نیست یا کامل کپی نشده است', copied: 'کپی شد. آن را در پیام‌رسان بچسبانید.',
-  noMic: 'میکروفون در دسترس نیست', noCam: 'دوربین در دسترس نیست', ended: 'تماس پایان یافت', failed: 'تماس مستقیم وصل نشد. وقتی هر دو طرف به وای‌فای وصل هستند دوباره امتحان کنید.', old: 'برای تماس تصویری، لینک را در کرومِ به‌روز باز کنید. پیام‌ها همین‌جا کار می‌کنند.'
+  noMic: 'میکروفون در دسترس نیست', noCam: 'دوربین در دسترس نیست', ended: 'تماس پایان یافت', failed: 'تماس مستقیم وصل نشد. وقتی هر دو طرف به وای‌فای وصل هستند دوباره امتحان کنید.'
 };
-// Message times are shown in Iran time unless another one is chosen on this phone. Iran uses the Persian calendar, the others the Gregorian one.
-const ZONES = { 'Asia/Tehran': 'به وقت ایران', 'Asia/Shanghai': 'به وقت چین', 'Europe/Berlin': 'به وقت آلمان' };
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gap.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gap.' + k, JSON.stringify(v)); } catch {} } };
 let lock = null, bell = null;
@@ -22,11 +19,6 @@ const num = (n, o) => n.toLocaleString('fa-IR', o);
 const page = () => location.origin + location.pathname;
 
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 6000); }
-function words() {
-  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
-  $('useInput').placeholder = t('usePaste'); $('familyLink').setAttribute('aria-label', t('familyLink')); $('text').placeholder = t('write'); $('text').setAttribute('aria-label', t('write')); show();
-}
-
 function show() {
   const s = call.st, busy = s === 'live' || s === 'conn';
   if (!busy) show.info = false;
@@ -36,8 +28,6 @@ function show() {
   $('steps').hidden = s !== 'link' && !show.info;
   $('steps').classList.toggle('over', !!show.info); $('info').hidden = !busy; $('info').setAttribute('aria-pressed', !!show.info); showPeople();
   $('step1').hidden = busy; $('myLink').value = page() + '#r=' + family;
-  $('step1').textContent = t('waitStep');
-  $('myLink').setAttribute('aria-label', t('copy'));
   $('yes').hidden = s !== 'in'; $('mute').hidden = !busy; $('cam').hidden = !busy && s !== 'link' && s !== 'wait' && s !== 'in'; $('flip').hidden = !busy || !call.video;
   $('no').textContent = t(s === 'in' ? 'decline' : busy ? 'hang' : 'cancel');
   $('mute').setAttribute('aria-pressed', !!call.muted); $('cam').setAttribute('aria-pressed', busy ? !!call.video : call.want);
@@ -74,7 +64,7 @@ async function wake(on) {
 
 // ---- Calling inside the family
 const isFamily = s => /^[\w-]{22}$/.test(s);
-let family = isFamily(store.get('code', '')) ? store.get('code') : '', links = store.get('links', [family, store.get('before', '')]).filter(isFamily), carried = '', carryT, ringT, rang = 0;
+let family = isFamily(store.get('code', '')) ? store.get('code') : '', links = store.get('links', [family]).filter(isFamily), carried = '', carryT, ringT, rang = 0;
 function showRoom() {
   const on = meet.online(); $('join').hidden = !!family; $('room').hidden = !family; $('goBack').hidden = !links[1]; $('familyLink').value = family && page() + '#r=' + family;
   $('callBtn').disabled = !meet.ready() || !self.RTCPeerConnection || !navigator.mediaDevices;
@@ -124,8 +114,9 @@ meet.on = async o => {
 };
 
 // ---- Message board
-let seen = store.get('seen', 0), zone = store.get('zone', 'Asia/Tehran'); if (!(zone in ZONES)) zone = 'Asia/Tehran';
-$('zone').append(...Object.entries(ZONES).map(([k, v]) => new Option(v, k))); $('zone').value = zone; $('zone').setAttribute('aria-label', t('zone'));
+// Times are shown in Iran time unless another one is chosen on this phone. Iran uses the Persian calendar, the others the Gregorian one.
+let seen = store.get('seen', 0), zone = store.get('zone', 'Asia/Tehran');
+$('zone').value = zone; if ($('zone').selectedIndex < 0) $('zone').value = zone = 'Asia/Tehran';
 $('zone').onchange = () => { zone = $('zone').value; store.set('zone', zone); showBoard(); };
 function showBoard() {
   const all = board.list(), key = zone + JSON.stringify(all.map(x => [x.m.id, x.on.length > 0, x.ev?.created_at > seen])), off = !Object.values(board.links).some(l => l.ready);
@@ -149,10 +140,10 @@ $('write').onsubmit = e => { e.preventDefault(); const text = $('text').value.tr
 const missed = () => { if (Date.now() - rang > 10000) board.post({ t: 'missed', from: me.dev, name: me.name }); };
 
 // ---- Buttons
-const me = { dev: store.get('me') || b64u(crypto.getRandomValues(new Uint8Array(9))), name: '' }; store.set('me', me.dev);
+const me = { dev: store.get('me') || b64u(rnd(9)), name: '' }; store.set('me', me.dev);
 const myName = () => { const n = $('name').value.trim(); store.set('name', n); me.name = n; return n; };
 $('name').onchange = () => { myName(); meet.send({ t: 'hi' }); }; $('name').onblur = showRoom;
-$('newCode').onclick = () => enter(b64u(crypto.getRandomValues(new Uint8Array(16))));
+$('newCode').onclick = () => enter(b64u(rnd(16)));
 const named = () => { if ($('name').value.trim()) return true; toast(t('needName')); $('name').focus(); return false; };
 $('useForm').onsubmit = e => {
   e.preventDefault(); const s = $('useInput').value.trim(), c = s.match(/#r=([\w-]{22})(?![\w-])/)?.[1] || s;
@@ -187,11 +178,10 @@ addEventListener('beforeunload', e => { if (call.st === 'live') e.preventDefault
 
 // ---- Start
 function start() {
-  try { for (const k of ['group', 'msgs', 'read', 'slot', 'joined', 'setup', 'cam', 'lang', 'dev', 'key', 'members', 'ice', 'seq', 'epoch', 'nid']) localStorage.removeItem('gap.' + k); } catch {} // left by earlier versions; some browsers inside other apps allow no storage
   const [, s] = location.hash.match(/^#r=([\w-]+)$/) || [];
   if (location.hash) history.replaceState(null, '', location.pathname);
-  $('name').value = store.get('name', ''); $('home').hidden = false; words();
-  if (!self.RTCPeerConnection || !navigator.mediaDevices) $('intro').textContent = t('old'); // messages still work
+  $('name').value = store.get('name', ''); show();
+  if (!self.RTCPeerConnection || !navigator.mediaDevices) $('intro').hidden = false; // messages still work
   const sw = navigator.serviceWorker;
   if (sw && !start.sw) {
     start.sw = true; sw.register('sw.js').catch(console.warn);

@@ -4,6 +4,8 @@
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+
 const code = {
   // Keep only what differs between devices, so the code stays short.
   pack(sdp, id, name) {
@@ -59,7 +61,7 @@ const call = {
     this.caller = true;
     this.set('mic');
     try { if (!await this.mic()) return; } catch { this.close('noMic'); return; }
-    const id = this.id = b64u(crypto.getRandomValues(new Uint8Array(9))), pc = this.make();
+    const id = this.id = b64u(rnd(9)), pc = this.make();
     pc.addTransceiver(this.audio, { direction: 'sendrecv' }); pc.addTransceiver('video', { direction: 'sendrecv' });
     const found = this.gathered(pc);
     try { await pc.setLocalDescription(await pc.createOffer()); } catch (e) { if (this.pc !== pc) return; throw e; }

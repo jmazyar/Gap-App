@@ -12,36 +12,36 @@
 <title>گپ</title>
 </head>
 <body>
-<main id="home" hidden>
-  <h1 data-t="app"></h1>
-  <p id="intro" data-t="intro"></p>
-  <section id="join">
+<main id="home" inert>
+  <h1>گپ</h1>
+  <p id="intro" hidden>برای تماس تصویری، لینک را در کرومِ به‌روز باز کنید. پیام‌ها همین‌جا کار می‌کنند.</p>
+  <section id="join" hidden>
     <form id="useForm">
-      <label><span data-t="familyLink"></span><input id="useInput" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <button class="main" data-t="useJoin"></button>
+      <label><span>لینک خانواده</span><input id="useInput" placeholder="لینک را اینجا بچسبانید" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <button class="main">ورود</button>
     </form>
-    <button id="goBack" data-t="goBack" hidden></button>
-    <button id="newCode" data-t="newCode"></button>
-    <small data-t="needLink"></small>
+    <button id="goBack" hidden>باز کردن لینک قبلی من</button>
+    <button id="newCode">ساختن لینک خانوادهٔ جدید</button>
+    <small>فقط نفر اول لینک تازه می‌سازد. بقیه با لینکی که برایشان فرستاده شده وارد می‌شوند.</small>
   </section>
   <section id="room" hidden>
-    <p id="state" role="status"></p>
-    <button class="main big" id="callBtn" data-t="start"></button>
+    <p id="state" role="status">در حال اتصال…</p>
+    <button class="main big" id="callBtn" disabled>تماس تصویری</button>
     <section id="board">
-      <div id="top"><h2 data-t="board"></h2><select id="zone"></select></div>
+      <div id="top"><h2>پیام‌ها</h2><select id="zone" aria-label="ساعت پیام‌ها"><option value="Asia/Tehran">به وقت ایران</option><option value="Asia/Shanghai">به وقت چین</option><option value="Europe/Berlin">به وقت آلمان</option></select></div>
       <ol id="msgs" aria-live="polite"></ol>
-      <form id="write"><textarea id="text" rows="1" maxlength="1000" dir="auto"></textarea><button class="main" data-t="send"></button></form>
+      <form id="write"><textarea id="text" placeholder="پیامی بگذارید…" aria-label="پیامی بگذارید…" rows="1" maxlength="1000" dir="auto"></textarea><button class="main">فرستادن</button></form>
       <small id="stores" role="status"></small>
-      <label id="nameBox"><span data-t="name"></span><input id="name" form="write" maxlength="30" autocomplete="given-name"></label>
+      <label id="nameBox"><span>نام شما</span><input id="name" form="write" maxlength="30" autocomplete="given-name"></label>
     </section>
     <details id="linkBox">
-      <summary data-t="familyLink"></summary>
-      <input id="familyLink" class="link" dir="ltr" readonly>
-      <div class="row"><button id="copyFamily" data-t="copy"></button><button id="changeCode" data-t="changeCode"></button></div>
+      <summary>لینک خانواده</summary>
+      <input id="familyLink" aria-label="لینک خانواده" class="link" dir="ltr" readonly>
+      <div class="row"><button id="copyFamily">کپی لینک</button><button id="changeCode">تغییر لینک</button></div>
     </details>
   </section>
-  <a class="btn" id="test" href="test.html" data-t="test"></a>
 </main>
+<script>/* shows the right page while the rest is still loading */try{(/^#r=/.test(location.hash)||(localStorage.getItem("gap.code")||"").length>9?room:join).hidden=0}catch{join.hidden=0}</script>
 <section id="call" hidden>
   <video id="rv" autoplay playsinline muted hidden></video>
   <video id="lv" autoplay playsinline muted hidden></video>
@@ -49,16 +49,16 @@
   <div id="who"><h2 id="peer"></h2><p id="cs" role="status"></p><small id="stats"></small></div>
   <div id="steps" hidden>
     <ul id="people"></ul>
-    <p id="step1"></p>
-    <input id="myLink" class="link" dir="ltr" readonly>
-    <button class="main" id="copyMine" data-t="copy"></button>
+    <p id="step1">اگر کسی اینجا نیست، لینک خانواده را دوباره بفرستید و همین‌جا منتظر بمانید. هر کس آن را باز کند، تماس برایش زنگ می‌خورد.</p>
+    <input id="myLink" aria-label="لینک خانواده" class="link" dir="ltr" readonly>
+    <button class="main" id="copyMine">کپی لینک</button>
   </div>
   <nav>
-    <button id="yes" class="main" data-t="answer"></button>
-    <button id="mute" aria-pressed="false" data-t="mute"></button>
-    <button id="cam" aria-pressed="false" data-t="camera"></button>
-    <button id="info" aria-pressed="false" data-t="info"></button>
-    <button id="flip" data-t="flip"></button>
+    <button id="yes" class="main">پاسخ</button>
+    <button id="mute" aria-pressed="false">بی‌صدا</button>
+    <button id="cam" aria-pressed="false">دوربین</button>
+    <button id="info" aria-pressed="false">افراد و لینک</button>
+    <button id="flip">چرخش</button>
     <button id="no" class="red"></button>
   </nav>
 </section>

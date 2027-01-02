@@ -138,7 +138,7 @@ const tests = {
   },
   // First page: join with a link. Inside: call and messages. Switching links and back.
   async firstPage() {
-    const probe = await person('', URL0); assert.equal(await probe.evaluate(() => Object.values(T).concat(Object.values(ZONES), document.title, document.body.innerText).filter(x => /[a-z]/i.test(x)).join()), '', 'Persian only'); await shut(probe);
+    const probe = await person('', URL0); assert.equal(await probe.evaluate(() => { const all = document.body.cloneNode(true); all.querySelectorAll('script').forEach(x => x.remove()); return Object.values(T).concat(document.title, all.textContent, [...all.querySelectorAll('[placeholder],[aria-label]')].flatMap(x => [x.placeholder || '', x.getAttribute('aria-label') || ''])).filter(x => /[a-z]/i.test(x)).join(); }), '', 'Persian only'); assert.ok(await probe.isHidden('#intro')); await shut(probe);
     const old = URL0 + '#r=' + 'F'.repeat(21) + 'A', a = await person('Ali'), b = await person('Sara', old); await a.screenshot({ path: 'shots/first-page.png' });
     assert.ok(await a.isVisible('#useInput') && await a.isHidden('#callBtn') && await a.isHidden('#text') && await a.isHidden('#goBack'));
     const join = async s => { await a.fill('#useInput', s); await a.click('#useForm button'); }, using = () => a.inputValue('#familyLink');
@@ -161,9 +161,11 @@ const tests = {
   async slowLine() {
     const c = await browser.newContext({ viewport: { width: 360, height: 740 } }); await c.addInitScript(([m, b]) => { window.GAP_MEET = m; window.GAP_BOARD = b; }, [LOCAL, shelves.map(s => s.url)]);
     const p = await c.newPage(), net = await c.newCDPSession(p); await net.send('Network.enable'); await net.send('Network.emulateNetworkConditions', { offline: false, latency: 600, downloadThroughput: 50000 / 8, uploadThroughput: 50000 / 8 });
-    const t0 = Date.now(); await p.goto(`http://localhost:${slow.address().port}/#r=` + 'J'.repeat(21) + 'A', { waitUntil: 'commit' }); await p.locator('#callBtn').waitFor(); const ms = Date.now() - t0;
+    const t0 = Date.now(); await p.goto(`http://localhost:${slow.address().port}/#r=` + 'J'.repeat(21) + 'A', { waitUntil: 'commit' }); await p.locator('#callBtn').waitFor(); const visible = Date.now() - t0; await p.waitForFunction(() => !document.getElementById('home').inert); const ms = Date.now() - t0;
     await p.waitForFunction(() => navigator.serviceWorker.controller); const total = served.reduce((n, x) => n + x[1], 0); console.log('first page at 50 kbps after', ms, 'ms; everything:', total, 'bytes', JSON.stringify(served));
-    assert.ok(ms < 8000, 'shown after ' + ms + ' ms'); assert.equal(served.filter(x => x[0] === '/index.html' && x[1]).length, 1, 'the page is downloaded once only ' + JSON.stringify(served)); assert.ok(total < 22000, 'total ' + total);
+    const seen = Math.round(await p.evaluate(() => performance.getEntriesByName('first-contentful-paint')[0].startTime)), size = served.find(x => x[0] === '/index.html')[1];
+    console.log(`::notice title=Slow line::page ${size} bytes, everything ${total} bytes; at 50 kbps something is visible after ${seen} ms, the call button after ${visible} ms, usable after ${ms} ms`);
+    assert.ok(ms < 8000, 'usable after ' + ms + ' ms'); assert.equal(served.filter(x => x[0] === '/index.html' && x[1]).length, 1, 'the page is downloaded once only ' + JSON.stringify(served)); assert.ok(total < 22000, 'total ' + total);
     await net.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); await c.setOffline(true); await p.reload(); await p.locator('#callBtn').waitFor(); await c.close();
   },
   // The same through the real public stores: one person leaves, the other comes later.

@@ -3,8 +3,8 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,sans-serif}
-button,.btn,input,textarea,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:8px 14px}
-button,.btn{cursor:pointer;text-align:center;text-decoration:none}
+button,input,textarea,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:8px 14px}
+button{cursor:pointer;text-align:center;text-decoration:none}
 button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .main{background:var(--acc);color:var(--accfg);border-color:transparent;font-weight:600}
