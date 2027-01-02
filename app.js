@@ -12,8 +12,8 @@ const T = {
   badLink: 'لینک درست نیست یا کامل کپی نشده است', copied: 'کپی شد. آن را در پیام‌رسان بچسبانید.',
   noMic: 'میکروفون در دسترس نیست', noCam: 'دوربین در دسترس نیست', ended: 'تماس پایان یافت', failed: 'تماس مستقیم وصل نشد. وقتی هر دو طرف به وای‌فای وصل هستند دوباره امتحان کنید.', old: 'برای تماس تصویری، لینک را در کرومِ به‌روز باز کنید. پیام‌ها همین‌جا کار می‌کنند.'
 };
-// Message times are shown in Iran time unless another one is chosen on this phone. An empty value means the phone's own time.
-const ZONES = { 'Asia/Tehran': 'به وقت ایران', '': 'به وقت این گوشی', 'Europe/Berlin': 'آلمان', 'Europe/London': 'انگلیس', 'Europe/Istanbul': 'ترکیه', 'Asia/Dubai': 'امارات', 'America/New_York': 'شرق آمریکا و کانادا', 'America/Los_Angeles': 'غرب آمریکا و کانادا', 'Australia/Sydney': 'شرق استرالیا' };
+// Message times are shown in Iran time unless another one is chosen on this phone.
+const ZONES = { 'Asia/Tehran': 'به وقت ایران', 'Asia/Shanghai': 'به وقت چین', 'Europe/Berlin': 'به وقت آلمان' };
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gap.' + k)) ?? d; } catch { return d; } }, set(k, v) { localStorage.setItem('gap.' + k, JSON.stringify(v)); } };
 let lock = null, bell = null;
@@ -135,7 +135,7 @@ function showBoard() {
     const li = document.createElement('li'), b = document.createElement('b'), x = document.createElement('button'), p = document.createElement('p'), s = document.createElement('small'), mine = m.from === me.dev;
     const fresh = !mine && ev?.created_at > seen; li.className = fresh ? 'new' : '';
     b.dir = p.dir = 'auto'; b.textContent = m.name || t('family'); p.textContent = m.t === 'missed' ? t('tried') : m.text;
-    s.textContent = new Date(m.ts * 1000).toLocaleString('fa-IR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: zone || undefined }) + (mine ? ' · ' + t(on.length ? 'sent' : 'waiting') : fresh ? ' · ' + t('isNew') : '');
+    s.textContent = new Date(m.ts * 1000).toLocaleString('fa-IR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: zone }) + (mine ? ' · ' + t(on.length ? 'sent' : 'waiting') : fresh ? ' · ' + t('isNew') : '');
     x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', t('remove')); x.onclick = () => { if (confirm(t('removeQ'))) board.remove(m.id); };
     li.append(b, x, p, s); return li;
   }));
