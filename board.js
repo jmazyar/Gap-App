@@ -63,7 +63,7 @@ const board = {
     ws.onopen = () => {
       if (!mine()) return;
       // Usually only what is new; once a week everything, to notice and refill what a store lost.
-      const s = this.sync[url] || {}; l.full = !s.full || this.now() - s.full > 7 * DAY; 
+      const s = this.sync[url] || {}; l.full = !s.full || this.now() - s.full > 7 * DAY;
       if (l.full) for (const x of this.items.values()) x.on = x.on.filter(u => u !== url);
       ws.send(JSON.stringify(['REQ', 'b', { authors: [this.pub], kinds: [KIND], limit: 300, ...(l.full ? {} : { since: s.last - DAY / 4 }) }]));
     };
@@ -88,7 +88,7 @@ const board = {
   async take(ev, url, l) {
     const id = ev?.tags?.find(t => t[0] === 'd')?.[1]; if (!id || ev.pubkey !== this.pub || ev.kind !== KIND) return;
     const x = this.items.get(id);
-    if (x?.ev?.id === ev.id) { if (!x.on.includes(url)) x.on.push(url); return; }
+    if (x?.ev?.id === ev.id) { if (!x.on.includes(url)) { x.on.push(url); if (l.ready) this.save(); } return; }
     if (x && (!x.ev || x.ev.created_at >= ev.created_at)) { l.old.add(id); return; } // this store has an older version
     let m; try { const d = unb64(ev.content); m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, this.box, d.slice(12)))); } catch { return; }
     if (m.id !== id) return;

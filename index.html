@@ -15,27 +15,30 @@
 <main id="home" hidden>
   <h1 data-t="app"></h1>
   <p id="intro" data-t="intro"></p>
-  <label id="nameBox"><span data-t="name"></span><input id="name" maxlength="30" autocomplete="given-name"></label>
-  <div id="join">
-    <p data-t="needLink"></p>
+  <section id="join">
+    <label><span data-t="name"></span><input id="name" maxlength="30" autocomplete="given-name"></label>
+    <form id="useForm">
+      <label><span data-t="familyLink"></span><input id="useInput" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <button class="main" data-t="useJoin"></button>
+    </form>
+    <button id="goBack" data-t="goBack" hidden></button>
     <button id="newCode" data-t="newCode"></button>
-  </div>
-  <div id="room" hidden>
+    <small data-t="needLink"></small>
+  </section>
+  <section id="room" hidden>
     <p id="state" role="status"></p>
     <button class="main big" id="callBtn" data-t="start"></button>
-    <label><span data-t="familyLink"></span><input id="familyLink" class="link" dir="ltr" readonly></label>
-    <div class="row"><button id="copyFamily" data-t="copy"></button><button id="changeCode" data-t="changeCode"></button></div>
-  </div>
-  <details id="useBox">
-    <summary data-t="useLink"></summary>
-    <form id="useForm"><input id="useInput" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"><button data-t="useJoin"></button></form>
-    <button id="goBack" data-t="goBack" hidden></button>
-  </details>
-  <section id="board" hidden>
-    <h2 data-t="board"></h2>
-    <ol id="msgs" aria-live="polite"></ol>
-    <form id="write"><textarea id="text" rows="1" maxlength="1000" dir="auto"></textarea><button class="main" data-t="send"></button></form>
-    <small id="stores" role="status"></small>
+    <section id="board">
+      <h2 data-t="board"></h2>
+      <ol id="msgs" aria-live="polite"></ol>
+      <form id="write"><textarea id="text" rows="1" maxlength="1000" dir="auto"></textarea><button class="main" data-t="send"></button></form>
+      <small id="stores" role="status"></small>
+    </section>
+    <details id="linkBox">
+      <summary data-t="familyLink"></summary>
+      <input id="familyLink" class="link" dir="ltr" readonly>
+      <div class="row"><button id="copyFamily" data-t="copy"></button><button id="changeCode" data-t="changeCode"></button></div>
+    </details>
   </section>
   <details id="backup">
     <summary data-t="backup"></summary>

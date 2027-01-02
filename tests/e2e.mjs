@@ -70,7 +70,7 @@ const tests = {
   // The normal way: one link, opened once.
   async familyLink() {
     const a = await person('Ali'); await a.context().grantPermissions(['microphone', 'camera', 'clipboard-read', 'clipboard-write']);
-    await a.click('#newCode'); await a.locator('#state', { hasText: 'Nobody else is here' }).waitFor(); await a.click('#copyFamily'); await a.locator('#toast', { hasText: 'Copied' }).waitFor();
+    await a.click('#newCode'); await a.locator('#state', { hasText: 'Nobody else is here' }).waitFor(); await a.click('#linkBox > summary'); await a.click('#copyFamily'); await a.locator('#toast', { hasText: 'Copied' }).waitFor();
     const msg = await a.evaluate(() => navigator.clipboard.readText()); assert.equal(msg, await a.inputValue('#familyLink')); await a.screenshot({ path: 'shots/family.png' });
     const b = await person('Sara', link(msg)); assert.ok(!b.url().includes('#'));
     const c = await person('Reza', link(msg)); await Promise.all([sees(a, 'Sara'), sees(a, 'Reza'), sees(b, 'Ali'), sees(c, 'Ali')]);
@@ -118,16 +118,20 @@ const tests = {
     a = await person('Ali', url); await line(a, 'from the train').waitFor({ timeout: 20000 }); assert.equal(await line(a, 'dinner').count(), 0); assert.equal(await line(a, 'yes please').count(), 1);
     await a.locator('#callBtn:enabled').waitFor(); await a.click('#callBtn'); await at(a, 'link'); await a.waitForTimeout(11000); await a.click('#no'); await line(a, 'Missed video call').waitFor(); await shut(a);
   },
-  // A new link made by mistake can be undone, and an existing link can be pasted in.
-  async changeLink() {
-    const old = URL0 + '#r=' + 'F'.repeat(21) + 'A', a = await person('Ali', old), b = await person('Sara', old); await sees(a, 'Sara'); a.on('dialog', d => d.accept());
+  // First page: join with a link. Inside: call and messages. Switching links and back.
+  async firstPage() {
+    const old = URL0 + '#r=' + 'F'.repeat(21) + 'A', a = await person('Ali'), b = await person('Sara', old); await a.screenshot({ path: 'shots/first-page.png' });
+    assert.ok(await a.isVisible('#useInput') && await a.isHidden('#callBtn') && await a.isHidden('#text') && await a.isHidden('#goBack'));
+    const join = async s => { await a.fill('#useInput', s); await a.click('#useForm button'); }, using = () => a.inputValue('#familyLink');
+    await join('hello'); await a.locator('#toast', { hasText: 'not a family link' }).waitFor(); await join('our link: ' + old + ' '); await sees(a, 'Sara');
+    assert.ok(await a.isHidden('#useInput') && await a.isVisible('#callBtn') && await a.isVisible('#text')); await a.screenshot({ path: 'shots/inside.png' });
     await a.waitForFunction(() => board.pub); await a.fill('#text', 'in the old family'); await a.click('#write button'); await a.locator('#msgs li', { hasText: 'sent' }).waitFor({ timeout: 20000 });
-    const using = () => a.inputValue('#familyLink'), join = async s => { await a.fill('#useInput', s); await a.click('#useForm button'); };
-    await a.click('#changeCode'); assert.notEqual(await using(), old); const fresh = await using(); await a.locator('#msgs li', { hasText: 'No messages yet' }).waitFor({ timeout: 10000 });
-    await a.click('#useBox > summary'); await join('hello'); await a.locator('#toast', { hasText: 'not a family link' }).waitFor(); assert.equal(await using(), fresh);
-    await join('our link: ' + old + ' '); assert.equal(await using(), old); await sees(a, 'Sara'); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 });
-    await a.click('#useBox > summary'); await a.click('#goBack'); assert.equal(await using(), fresh); await a.reload(); assert.equal(await using(), fresh);
-    const c = await person('Reza'); await c.click('#useBox > summary'); await c.fill('#useInput', old); await c.click('#useForm button'); await sees(c, 'Sara'); await shut(a, b, c); // also on a phone without any link
+    await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.click('#newCode'); const fresh = await using(); assert.notEqual(fresh, old); await a.locator('#msgs li', { hasText: 'No messages yet' }).waitFor({ timeout: 10000 });
+    await a.click('#linkBox > summary'); await a.click('#changeCode'); await join(old); await sees(a, 'Sara'); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 });
+    await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.click('#goBack'); assert.equal(await using(), old); await a.reload(); await sees(a, 'Sara'); // remembered: no first page
+    // Somebody new who opens the link is asked for a name once.
+    const c = await person('', old); assert.equal(await c.inputValue('#useInput'), old); await c.click('#useForm button'); await c.locator('#toast', { hasText: 'enter your name' }).waitFor(); assert.ok(await c.isHidden('#callBtn'));
+    await c.fill('#name', 'Reza'); await c.click('#useForm button'); await sees(b, 'Reza'); await shut(a, b, c);
   },
   // The same through the real public stores: one person leaves, the other comes later.
   async publicStores() {
