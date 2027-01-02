@@ -16,7 +16,7 @@ const answer = (q, r) => {
   const p = path.join('_site', f); if (!fs.existsSync(p)) { r.writeHead(404).end(); return; }
   // Like GitHub: compressed, kept for 10 minutes, and only confirmed when unchanged.
   const body = gzipSync(fs.readFileSync(p)), etag = '"' + createHash('md5').update(body).digest('hex') + '"', same = q.headers['if-none-match'] === etag;
-  if (q.socket.localPort === slow.address().port) served.push([f, same ? 0 : body.length]);
+  if (q.socket.localPort === slow.address().port) served.push([f, same || q.method === 'HEAD' ? 0 : body.length]); // HEAD: the app only reads the clock
   r.writeHead(same ? 304 : 200, { 'content-type': type[path.extname(p)] || 'application/octet-stream', 'content-encoding': 'gzip', 'cache-control': 'max-age=600', etag }).end(same ? undefined : body);
 };
 const server = http.createServer(answer), slow = http.createServer(answer); // the second one counts what a first visit downloads
