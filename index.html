@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="app.css">
-<title>گپ</title>
+<title>Gap</title>
 </head>
 <body>
 <main id="home" hidden>
@@ -26,13 +26,18 @@
     <label><span data-t="familyLink"></span><input id="familyLink" class="link" dir="ltr" readonly></label>
     <div class="row"><button id="copyFamily" data-t="copy"></button><button id="changeCode" data-t="changeCode"></button></div>
   </div>
+  <section id="board" hidden>
+    <h2 data-t="board"></h2>
+    <ol id="msgs" aria-live="polite"></ol>
+    <form id="write"><textarea id="text" rows="1" maxlength="1000" dir="auto"></textarea><button class="main" data-t="send"></button></form>
+    <small id="stores" role="status"></small>
+  </section>
   <details id="backup">
     <summary data-t="backup"></summary>
     <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
     <button id="linkBtn" data-t="linkBtn"></button>
   </details>
   <a class="btn" id="test" href="test.html" data-t="test"></a>
-  <button id="lang" data-t="other"></button>
 </main>
 <section id="call" hidden>
   <video id="rv" autoplay playsinline muted hidden></video>
@@ -62,6 +67,7 @@
 <p id="toast" role="alert" hidden></p>
 <script src="call.js"></script>
 <script src="meet.js"></script>
+<script src="board.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

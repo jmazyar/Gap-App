@@ -1,0 +1,111 @@
+'use strict';
+// The message board. Messages wait, encrypted, in several free public stores (Nostr relays), so people need not be
+// online together. All keys come from the family link. Every phone also keeps a copy and refills a store that lost one.
+const BOARD = self.GAP_BOARD || ['wss://nos.lol', 'wss://nostr.mom', 'wss://relay.snort.social', 'wss://offchain.pub'];
+
+// The signature these stores require (BIP-340 over secp256k1)
+const sig = {
+  P: 2n ** 256n - 2n ** 32n - 977n, N: 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n,
+  G: [0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n, 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n],
+  mod(a, m = sig.P) { const r = a % m; return r < 0n ? r + m : r; },
+  inv(a) { let [r, s, x, y] = [sig.mod(a), sig.P, 1n, 0n]; while (r > 1n) { const q = s / r; [s, r] = [r, s - q * r]; [y, x] = [x, y - q * x]; } return sig.mod(x); },
+  add(a, b) {
+    if (!a) return b; if (!b) return a; const m = sig.mod;
+    if (a[0] === b[0] && a[1] !== b[1]) return null;
+    const l = a[0] === b[0] ? m(3n * a[0] * a[0] * sig.inv(2n * a[1])) : m((b[1] - a[1]) * sig.inv(b[0] - a[0])), x = m(l * l - a[0] - b[0]);
+    return [x, m(l * (a[0] - x) - a[1])];
+  },
+  mul(k) { let r = null, p = sig.G; for (; k; k >>= 1n) { if (k & 1n) r = sig.add(r, p); p = sig.add(p, p); } return r; },
+  hex: b => Array.from(b, x => x.toString(16).padStart(2, '0')).join(''),
+  num: b => BigInt('0x' + sig.hex(b)),
+  raw: n => Uint8Array.from(n.toString(16).padStart(64, '0').match(/../g), x => parseInt(x, 16)),
+  join: (...a) => Uint8Array.from(a.flatMap(x => [...x])),
+  sha: async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b)),
+  async tag(name, ...a) { const t = await sig.sha(bytes(name)); return sig.num(await sig.sha(sig.join(t, t, ...a))) % sig.N; },
+  // key: { d: secret number with even public point, x: public key bytes }
+  key(seed) { const d = sig.num(seed) % (sig.N - 1n) + 1n, q = sig.mul(d); return { d: q[1] & 1n ? sig.N - d : d, x: sig.raw(q[0]) }; },
+  async sign(key, msg) {
+    const k0 = await sig.tag('BIP0340/nonce', crypto.getRandomValues(new Uint8Array(32)), key.x, msg), r = sig.mul(k0), k = r[1] & 1n ? sig.N - k0 : k0, rx = sig.raw(r[0]);
+    return sig.hex(sig.join(rx, sig.raw((k + await sig.tag('BIP0340/challenge', rx, key.x, msg) * key.d) % sig.N)));
+  }
+};
+
+const KIND = 30078, DAY = 86400, KEEP = 90 * DAY;
+const board = {
+  // items: id -> { m: message, ev: signed event or null while waiting, on: stores known to hold it }
+  items: new Map(), links: {}, sync: {}, run: 0, skew: 0, change() {},
+  now() { return Math.floor(Date.now() / 1000) + this.skew; },
+  list() { return [...this.items.values()].filter(x => !x.m.del).sort((a, b) => a.m.ts - b.m.ts); },
+  async start(family) {
+    if (this.family === family) { this.connect(); return; }
+    this.stop(); this.family = family; const run = ++this.run;
+    const base = await crypto.subtle.importKey('raw', unb64(family), 'HKDF', false, ['deriveBits']);
+    const derive = info => crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: bytes(info) }, base, 256);
+    const box = await crypto.subtle.importKey('raw', await derive('gap board'), 'AES-GCM', false, ['encrypt', 'decrypt']), key = sig.key(new Uint8Array(await derive('gap board sign')));
+    if (run !== this.run) return;
+    this.box = box; this.key = key; this.pub = sig.hex(key.x); this.items = new Map(); this.sync = {}; this.chain = Promise.resolve();
+    const old = store.get('board'); if (old?.pub === this.pub) { this.items = new Map(old.items); this.sync = old.sync; }
+    for (const [id, x] of this.items) if (x.ev && x.ev.created_at < this.now() - KEEP) this.items.delete(id);
+    this.change(); this.clock(); this.connect();
+  },
+  // Stores refuse messages from phones whose clock is far off, so take the time from our own web server.
+  async clock() { try { const d = Date.parse((await fetch('speed.bin', { method: 'HEAD', cache: 'no-store' })).headers.get('date')); if (Math.abs(d - Date.now()) > 60000) this.skew = Math.round((d - Date.now()) / 1000); } catch {} },
+  stop() { const l = Object.values(this.links); this.links = {}; l.forEach(x => { clearTimeout(x.timer); x.ws?.close(); }); this.family = this.pub = null; this.run++; this.items = new Map(); this.change(); },
+  pause() { const l = Object.values(this.links); this.links = {}; l.forEach(x => { clearTimeout(x.timer); x.ws?.close(); }); },
+  save() {
+    const all = [...this.items].sort((a, b) => b[1].m.ts - a[1].m.ts).slice(0, 200);
+    store.set('board', { pub: this.pub, items: all, sync: this.sync }); this.change();
+  },
+  queue(f) { const run = this.run; return this.chain = this.chain.then(() => run === this.run && f()).catch(e => console.warn('board', e.message)); },
+  connect() { if (this.pub && this.family) for (const u of BOARD) if (!this.links[u]) this.open(u, 4000); },
+  open(url, wait) {
+    const l = this.links[url] = { ready: false, old: new Set(), sent: new Set() }, from = Date.now(), ws = l.ws = new WebSocket(url), mine = () => this.links[url] === l;
+    ws.onopen = () => {
+      if (!mine()) return;
+      // Usually only what is new; once a week everything, to notice and refill what a store lost.
+      const s = this.sync[url] || {}; l.full = !s.full || this.now() - s.full > 7 * DAY; 
+      if (l.full) for (const x of this.items.values()) x.on = x.on.filter(u => u !== url);
+      ws.send(JSON.stringify(['REQ', 'b', { authors: [this.pub], kinds: [KIND], limit: 300, ...(l.full ? {} : { since: s.last - DAY / 4 }) }]));
+    };
+    ws.onmessage = e => {
+      if (!mine()) return; let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m[0] === 'EVENT') this.queue(() => this.take(m[2], url, l));
+      else if (m[0] === 'OK') this.queue(() => { const x = [...this.items.values()].find(x => x.ev?.id === m[1]); if (!m[2]) console.warn(url, m[3]); else if (x && !x.on.includes(url)) { x.on.push(url); this.save(); } });
+      else if (m[0] === 'CLOSED') ws.close();
+      else if (m[0] === 'EOSE') this.queue(async () => {
+        l.ready = true; this.sync[url] = { last: this.now(), full: l.full ? this.now() : this.sync[url].full }; await this.flush();
+        this.refill(); this.save();
+      });
+    };
+    ws.onclose = () => { if (!mine()) return; l.ready = false; this.change(); l.timer = setTimeout(() => { if (mine()) this.open(url, Date.now() - from > 60000 ? 4000 : Math.min(wait * 2, 120000)); }, wait); };
+  },
+  put(url, x) { const l = this.links[url]; if (l?.ready && l.ws.readyState === 1 && !l.sent.has(x.ev.id)) { l.sent.add(x.ev.id); l.ws.send(JSON.stringify(['EVENT', x.ev])); } },
+  // Gives every connected store what it lacks. Runs whenever another store has answered, since that one may have known more.
+  refill() {
+    for (const [url, l] of Object.entries(this.links)) if (l.ready) for (const [id, x] of this.items)
+      if (x.ev && !x.on.includes(url) && (l.full || l.old.has(id) || x.ev.created_at > this.now() - 3 * DAY)) this.put(url, x);
+  },
+  async take(ev, url, l) {
+    const id = ev?.tags?.find(t => t[0] === 'd')?.[1]; if (!id || ev.pubkey !== this.pub || ev.kind !== KIND) return;
+    const x = this.items.get(id);
+    if (x?.ev?.id === ev.id) { if (!x.on.includes(url)) x.on.push(url); return; }
+    if (x && (!x.ev || x.ev.created_at >= ev.created_at)) { l.old.add(id); return; } // this store has an older version
+    let m; try { const d = unb64(ev.content); m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, this.box, d.slice(12)))); } catch { return; }
+    if (m.id !== id) return;
+    this.items.set(id, { m, ev, on: [url] }); if (l.ready) this.save();
+  },
+  // Signs what is waiting. Done only when a store is reachable, so the time shows when it really became available.
+  async flush() {
+    if (!Object.values(this.links).some(l => l.ready)) return;
+    for (const [id, x] of this.items) if (!x.ev) {
+      const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.box, bytes(JSON.stringify(x.m))));
+      const at = Math.max(this.now(), (x.after || 0) + 1), ev = { pubkey: this.pub, created_at: at, kind: KIND, tags: [['d', id], ['expiration', String(at + KEEP)]], content: btoa(String.fromCharCode(...iv, ...ct)) };
+      const hash = await sig.sha(bytes(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content]))); ev.id = sig.hex(hash); ev.sig = await sig.sign(this.key, hash);
+      x.ev = ev; x.on = []; delete x.after; for (const u of BOARD) this.put(u, x);
+    }
+    this.save();
+  },
+  post(m) { if (!this.pub) return false; const id = b64u(crypto.getRandomValues(new Uint8Array(9))); this.items.set(id, { m: { ...m, id, ts: this.now() }, ev: null, on: [] }); this.save(); this.queue(() => this.flush()); return true; },
+  // A deleted message is replaced by an empty marker, in the stores and on every phone.
+  remove(id) { this.queue(() => { const x = this.items.get(id); if (!x) return; if (!x.ev) this.items.delete(id); else this.items.set(id, { m: { id, ts: x.m.ts, del: 1 }, ev: null, on: [], after: x.ev.created_at }); this.save(); return this.flush(); }); }
+};

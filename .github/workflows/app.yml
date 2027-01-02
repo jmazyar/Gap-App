@@ -17,7 +17,7 @@ jobs:
           mkdir _site
           cp *.html *.js *.css *.json *.png speed.bin _site/
           sed -i "s/gap-DEV/gap-$GITHUB_SHA/" _site/sw.js
-      - run: npm install --no-save playwright ws esbuild
+      - run: npm install --no-save playwright ws esbuild nostr-tools
       - name: Make the files smaller (the tests below run on the result)
         run: |
           npx esbuild _site/*.js _site/*.css --minify --charset=utf8 --outdir=_site --allow-overwrite
