@@ -63,6 +63,9 @@ const shut = (...p) => Promise.all(p.map(x => x.context().close()));
 const sees = (p, name) => p.locator('#state', { hasText: name }).waitFor({ timeout: 30000 });
 async function talk(a, b) { await Promise.all([at(a, 'live', 30000), at(b, 'live', 30000)]); await a.waitForTimeout(3000); assert.ok(await heard(a) > 5 && await heard(b) > 5, 'sound both ways'); }
 
+// Shows the reason on the run's summary page, not only in the log.
+const note = s => console.log('::error title=Test failed::' + String(s).replace(/\x1b\[\d+m/g, '').slice(0, 1500).replace(/%/g, '%25').replace(/\r?\n/g, '%0A'));
+
 const tests = {
   // The normal way: one link, opened once.
   async familyLink() {
@@ -107,13 +110,24 @@ const tests = {
     for (let i = 0; i < 50 && ours(shelves[0]).length < 1; i++) await b.waitForTimeout(200); assert.equal(ours(shelves[0]).length, 1, 'a phone refills the store');
     await leave(b, 'yes please'); await line(b, 'yes please').filter({ hasText: 'sent' }).waitFor(); await b.reload(); await line(b, 'yes please').waitFor(); assert.equal(await b.locator('#msgs li.new').count(), 0, 'seen once, no longer new');
     // Written without internet, sent later; the history stays readable meanwhile.
-    await b.waitForFunction(() => navigator.serviceWorker.controller); await b.context().setOffline(true); await b.reload(); await line(b, 'dinner at 8').waitFor(); await b.waitForFunction(() => board.pub); await leave(b, 'from the train'); await line(b, 'from the train').filter({ hasText: 'waiting' }).waitFor();
+    await b.waitForFunction(() => navigator.serviceWorker.controller); await b.context().setOffline(true); await b.reload(); await line(b, 'dinner at 8').waitFor(); await b.waitForFunction(() => board.pub); await b.evaluate(() => board.pause()); await leave(b, 'from the train'); await line(b, 'from the train').filter({ hasText: 'waiting' }).waitFor();
     await b.context().setOffline(false); await b.reload(); await line(b, 'from the train').filter({ hasText: 'sent' }).waitFor({ timeout: 20000 });
     // Anyone can delete for everyone, and it does not come back from a phone that still had it.
     const c = await person('Reza', url); await line(c, 'yes please').waitFor({ timeout: 20000 }); c.on('dialog', d => d.accept()); await line(c, 'dinner at 8').locator('button').click(); await line(c, 'dinner at 8').waitFor({ state: 'detached' });
     await line(b, 'dinner at 8').waitFor({ state: 'detached', timeout: 10000 }); await shut(b, c);
     a = await person('Ali', url); await line(a, 'from the train').waitFor({ timeout: 20000 }); assert.equal(await line(a, 'dinner').count(), 0); assert.equal(await line(a, 'yes please').count(), 1);
     await a.locator('#callBtn:enabled').waitFor(); await a.click('#callBtn'); await at(a, 'link'); await a.waitForTimeout(11000); await a.click('#no'); await line(a, 'Missed video call').waitFor(); await shut(a);
+  },
+  // A new link made by mistake can be undone, and an existing link can be pasted in.
+  async changeLink() {
+    const old = URL0 + '#r=' + 'F'.repeat(21) + 'A', a = await person('Ali', old), b = await person('Sara', old); await sees(a, 'Sara'); a.on('dialog', d => d.accept());
+    await a.waitForFunction(() => board.pub); await a.fill('#text', 'in the old family'); await a.click('#write button'); await a.locator('#msgs li', { hasText: 'sent' }).waitFor({ timeout: 20000 });
+    const using = () => a.inputValue('#familyLink'), join = async s => { await a.fill('#useInput', s); await a.click('#useForm button'); };
+    await a.click('#changeCode'); assert.notEqual(await using(), old); const fresh = await using(); await a.locator('#msgs li', { hasText: 'No messages yet' }).waitFor({ timeout: 10000 });
+    await a.click('#useBox > summary'); await join('hello'); await a.locator('#toast', { hasText: 'not a family link' }).waitFor(); assert.equal(await using(), fresh);
+    await join('our link: ' + old + ' '); assert.equal(await using(), old); await sees(a, 'Sara'); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 });
+    await a.click('#useBox > summary'); await a.click('#goBack'); assert.equal(await using(), fresh); await a.reload(); assert.equal(await using(), fresh);
+    const c = await person('Reza'); await c.click('#useBox > summary'); await c.fill('#useInput', old); await c.click('#useForm button'); await sees(c, 'Sara'); await shut(a, b, c); // also on a phone without any link
   },
   // The same through the real public stores: one person leaves, the other comes later.
   async publicStores() {
@@ -187,8 +201,13 @@ const tests = {
   }
 };
 try {
-  const names = Object.keys(tests), r = await Promise.allSettled(names.map(n => tests[n]()));
-  r.forEach((x, i) => x.status === 'fulfilled' ? console.log('PASS', names[i]) : console.error('FAIL', names[i], x.reason));
+  const names = Object.keys(tests), r = [], left = names.map((n, i) => [n, i]);
+  // Five at a time: more calls at once would only test how busy the machine is.
+  await Promise.all(Array.from({ length: 5 }, async () => { for (let x; (x = left.shift());) { const t0 = Date.now(); r[x[1]] = await tests[x[0]]().then(() => ({ status: 'fulfilled' }), reason => ({ status: 'rejected', reason })); console.log(x[0], r[x[1]].status, Math.round((Date.now() - t0) / 1000) + ' s'); } }));
+  r.forEach((x, i) => {
+    if (x.status === 'fulfilled') { console.log('PASS', names[i]); return; }
+    console.error('FAIL', names[i], x.reason); note(names[i] + ': ' + (x.reason?.stack || x.reason));
+  });
   if (r.some(x => x.status === 'rejected')) { let i = 0; for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: `shots/fail-${i++}.png` }).catch(() => {}); process.exitCode = 1; }
-  if (errors.length) { console.error('Page errors:', errors); process.exitCode = 1; }
+  if (errors.length) { console.error('Page errors:', errors); note('Page errors: ' + errors.join(' | ')); process.exitCode = 1; }
 } finally { await browser.close(); server.close(); broker.close(); shelves.forEach(s => s.close()); }

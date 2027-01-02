@@ -7,6 +7,7 @@ const T = {
   how1: 'Send the call link with any messenger.', how2: 'The other person opens it in Chrome, answers, and sends you a reply link.', how3: 'Paste the reply here and the call connects.',
   answer: 'Answer', decline: 'Decline', cancel: 'Cancel', hang: 'End', mute: 'Mute', camera: 'Camera', flip: 'Flip', family: 'Family',
   sMic: 'Please allow the microphone', sMake: 'Preparing…', sLink: 'Waiting for the reply', sIn: 'wants to call you', sWait: 'Waiting for the call to connect', sConn: 'Connecting…', sLive: 'Connected', weak: 'Weak connection',
+  useLink: 'Use a link I already have', useJoin: 'Join', usePaste: 'Paste a family link', useBad: 'This is not a family link', useSame: 'You are already using this link', goBack: 'Go back to my previous link',
   board: 'Messages', write: 'Leave a message…', send: 'Send', remove: 'Delete message', removeQ: 'Delete this message for everyone?', noMsgs: 'No messages yet', waiting: 'waiting to send', sent: 'sent', tried: 'Missed video call', isNew: 'new', storesOff: 'Message stores not reachable. Messages wait on this phone.',
   info: 'People, link', you: 'You', inCall: 'on this call', busy: 'in a call', online: 'online',
   waitStep: 'If nobody is here, send the family link again and wait on this page. It rings for whoever opens it.',
@@ -24,7 +25,7 @@ const page = () => location.origin + location.pathname;
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 6000); }
 function words() {
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
-  $('text').placeholder = t('write'); $('text').setAttribute('aria-label', t('write')); $('replyBox').placeholder = t('replyBox'); $('replyBox').setAttribute('aria-label', t('replyBox')); show();
+  $('useInput').placeholder = t('usePaste'); $('useInput').setAttribute('aria-label', t('usePaste')); $('text').placeholder = t('write'); $('text').setAttribute('aria-label', t('write')); $('replyBox').placeholder = t('replyBox'); $('replyBox').setAttribute('aria-label', t('replyBox')); show();
 }
 
 function show() {
@@ -77,7 +78,7 @@ async function wake(on) {
 const isFamily = s => /^[\w-]{22}$/.test(s);
 let family = isFamily(store.get('code', '')) ? store.get('code') : '', carried = '', carryT, ringT, rang = 0;
 function showRoom() {
-  const on = meet.online(); $('join').hidden = !!family; $('room').hidden = $('board').hidden = !family; $('familyLink').value = family && page() + '#r=' + family;
+  const on = meet.online(); $('join').hidden = !!family; $('room').hidden = $('board').hidden = !family; $('goBack').hidden = !isFamily(store.get('before', '')); $('familyLink').value = family && page() + '#r=' + family;
   $('callBtn').disabled = !meet.ready();
   $('state').textContent = !meet.ready() ? t('off') : on.length ? on.map(p => (p.name || t('family')) + (p.busy ? ' (' + t('busy') + ')' : '')).join(', ') + ' ' + t('here') : t('alone');
 }
@@ -90,6 +91,7 @@ function showPeople() {
 }
 meet.change = () => { showRoom(); showPeople(); };
 function enter(c) {
+  if (family && family !== c) store.set('before', family); // so a link replaced by mistake can be restored
   family = c; store.set('code', c); myName(); showRoom();
   if (c) { meet.join(c, me).catch(console.error); board.start(c).catch(console.error); } else { meet.leave(); board.stop(); }
 }
@@ -149,6 +151,14 @@ const me = { dev: store.get('me') || b64u(crypto.getRandomValues(new Uint8Array(
 const myName = () => { const n = $('name').value.trim(); store.set('name', n); me.name = n; return n; };
 $('name').onchange = () => { myName(); meet.send({ t: 'hi' }); };
 $('newCode').onclick = () => enter(b64u(crypto.getRandomValues(new Uint8Array(16))));
+$('useForm').onsubmit = e => {
+  e.preventDefault(); const s = $('useInput').value.trim(), c = s.match(/#r=([\w-]{22})(?![\w-])/)?.[1] || s;
+  if (!isFamily(c)) { toast(t('useBad')); return; }
+  if (c === family) { toast(t('useSame')); return; }
+  if (family && !confirm(t('switchQ'))) return;
+  $('useInput').value = ''; $('useBox').open = false; enter(c);
+};
+$('goBack').onclick = () => { if (confirm(t('switchQ'))) { $('useBox').open = false; enter(store.get('before')); } };
 $('changeCode').onclick = () => { if (confirm(t('changeQ'))) $('newCode').onclick(); };
 $('callBtn').onclick = () => call.start(myName(), true).catch(e => { console.error(e); call.close('failed'); });
 $('linkBtn').onclick = () => call.start(myName()).catch(e => { console.error(e); call.close('failed'); });
@@ -206,8 +216,8 @@ function start() {
     start.sw = true; sw.register('sw.js').catch(console.warn);
     if (sw.controller) sw.addEventListener('controllerchange', () => { if (call.st === 'idle') location.reload(); }); // a new version takes over at once
   }
-  if (kind === 'r' && isFamily(s) && (!family || family === s || confirm(t('switchQ')))) { family = s; store.set('code', s); }
-  me.name = $('name').value; showRoom(); if (family) enter(family);
+  const next = kind === 'r' && isFamily(s) && (!family || family === s || confirm(t('switchQ'))) ? s : family;
+  me.name = $('name').value; showRoom(); if (next) enter(next);
   if (kind === 'r' && !isFamily(s)) toast(t('badLink'));
   if (!kind || kind === 'r') return;
   const c = code.unpack(s);
