@@ -6,7 +6,7 @@ import path from 'node:path';
 import { randomBytes, createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
-import { verifyEvent } from 'nostr-tools/pure';
+import { verifyEvent, getPublicKey } from 'nostr-tools/pure';
 import assert from 'node:assert/strict';
 
 const type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
@@ -23,6 +23,7 @@ const server = http.createServer(answer), slow = http.createServer(answer); // t
 await new Promise(res => slow.listen(0, res));
 await new Promise(res => server.listen(0, res)); const URL0 = `http://localhost:${server.address().port}/`;
 // A small meeting service, so most tests do not depend on the public ones.
+function meeting() {
 const broker = new WebSocketServer({ port: 0, handleProtocols: () => 'mqtt' }), subs = new Map();
 broker.on('connection', ws => ws.on('message', d => {
   const skip = 1 + [...d.subarray(1)].findIndex(b => b < 128) + 1, type = d[0] >> 4, topic = o => d.subarray(o + 2, o + 2 + d.readUInt16BE(o)).toString();
@@ -30,6 +31,9 @@ broker.on('connection', ws => ws.on('message', d => {
   else if (type === 3) { for (const [s, t] of subs) if (t === topic(skip) && s.readyState === 1) { s.send(d.subarray(0, 5)); s.send(d.subarray(5)); } } // split on purpose
   else if (type === 12) ws.send(Buffer.from([0xd0, 0]));
 }).on('close', () => subs.delete(ws)));
+return broker;
+}
+const broker = meeting(), spare = meeting(), at_ = b => `ws://localhost:${b.address().port}`;
 // A small message store that checks signatures like the real ones.
 function shelf() {
   const s = new WebSocketServer({ port: 0 }), events = new Map(), subs = new Map(), it = { url: `ws://localhost:${s.address().port}`, events, tries: 0, close: () => s.close() };
@@ -114,7 +118,7 @@ const tests = {
     let a = await person('Ali', url); await a.waitForFunction(() => board.pub); await leave(a, 'سلام, dinner at 8?'); await line(a, 'dinner at 8').filter({ hasText: 'ارسال شد' }).waitFor({ timeout: 20000 }); pub = await a.evaluate(() => board.pub);
     await a.waitForFunction(() => board.list()[0].on.length === 2); assert.ok(shelves.every(s => ours(s).length === 1 && !/dinner|Ali/.test(JSON.stringify(ours(s))))); await shut(a);
     shelves[0].events.clear(); // one store loses everything
-    let b = await person('Sara', url); await line(b, 'dinner at 8').filter({ hasText: 'تازه' }).waitFor({ timeout: 20000 });
+    let b = await person('Sara', url); await line(b, 'dinner at 8').filter({ hasText: 'تازه' }).waitFor({ timeout: 45000 }); // the first store has nothing, so the others are asked
     const ts = await b.evaluate(() => board.list()[0].m.ts), clock = plus => new Date((ts + plus) * 1000).toISOString().slice(11, 16).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]), shows = async (plus, why) => assert.ok((await line(b, 'dinner at 8').innerText()).includes(clock(plus)), why);
     const western = async () => /ژان|فور|مارس|آور|مه(?!ر)|ژوئ|جول|اوت|سپت|اکت|نوام|دسام/.test(await line(b, 'dinner at 8').locator('small').innerText()); // month names
     await shows(12600, 'Iran time first'); assert.equal(await western(), false, 'Persian calendar'); assert.equal(await b.locator('#zone option').count(), 3); for (const z of ['Europe/Berlin', 'Asia/Shanghai']) { await b.selectOption('#zone', z); assert.equal(await western(), true, 'Gregorian calendar ' + z); } await shows(28800, 'the chosen time'); await b.screenshot({ path: 'shots/board.png' });
@@ -131,10 +135,21 @@ const tests = {
   },
   // A store that refuses a message is not asked again, not even at the weekly full check.
   async refusedOnce() {
-    const good = shelf(), strict = shelf(); strict.refuse = true; const a = await person('Ali', URL0 + '#r=' + 'K'.repeat(21) + 'A', LOCAL, [good, strict]), ready = () => a.waitForFunction(() => Object.values(board.links).filter(l => l.ready).length === 2, null, { timeout: 20000 });
+    const good = shelf(), strict = shelf(); strict.refuse = true; const a = await person('Ali', URL0 + '#r=' + 'K'.repeat(21) + 'A', LOCAL, [good, strict]), ready = () => a.waitForFunction(() => Object.values(board.links).filter(l => l.ready).length === 2, null, { timeout: 45000 });
     await ready(); await a.fill('#text', 'kept by one'); await a.click('#write button'); await a.locator('#msgs li', { hasText: 'ارسال شد' }).waitFor({ timeout: 20000 }); await a.waitForFunction(() => board.list()[0].no?.length === 1);
     await a.evaluate(() => { const s = store.get('board'); s.sync = {}; store.set('board', s); }); await a.reload(); await ready(); await a.waitForTimeout(2000);
     assert.equal(strict.tries, 1); assert.equal(good.events.size, 1); await shut(a); good.close(); strict.close();
+  },
+  // Two connections are enough normally. When somebody cannot reach the first services, the others take over, for calls and for messages.
+  async emergency() {
+    const url = URL0 + '#r=' + 'L'.repeat(21) + 'A', two = [at_(broker), at_(spare)], dead = 'ws://localhost:47999', stores = [shelf(), shelf()], count = p => p.evaluate(() => [Object.values(meet.links).length, Object.keys(board.links).length]);
+    const [a, c] = await Promise.all([person('Ali', url, two, stores), person('Sara', url, two, stores)]); await Promise.all([sees(a, 'Sara'), sees(c, 'Ali')]); await a.waitForTimeout(10000); assert.deepEqual(await count(a), [1, 1], 'two connections');
+    const b = await person('Reza', url, [dead, at_(spare)], [{ url: dead }, stores[1]]); await b.locator('#callBtn:enabled').waitFor({ timeout: 20000 });
+    await a.click('#callBtn'); await at(b, 'in'); await b.click('#yes'); await talk(a, b); assert.equal((await count(a))[1], 0, 'no messages during a call'); await a.waitForTimeout(3000);
+    await b.click('#no'); await at(a, 'idle', 5000); await a.waitForFunction(() => Object.keys(board.links).length > 0); await a.waitForFunction(() => store.get('via') === 1, null, { timeout: 15000 }); // remembered
+    await a.reload(); await sees(a, 'Reza'); await b.click('#callBtn'); await at(a, 'in'); await a.click('#no'); await b.waitForTimeout(1000); if (await b.isVisible('#no')) await b.click('#no'); // and the other way round
+    await b.waitForFunction(() => Object.values(board.links).some(l => l.ready), null, { timeout: 20000 }); await b.fill('#text', 'from far away'); await b.click('#write button'); await b.locator('#msgs li', { hasText: 'from far away' }).filter({ hasText: 'ارسال شد' }).waitFor({ timeout: 20000 });
+    const d = await person('Mina', url, two, stores); await d.locator('#msgs li', { hasText: 'from far away' }).waitFor({ timeout: 45000 }); await shut(a, b, c, d); stores.forEach(s => s.close());
   },
   // First page: join with a link. Inside: call and messages. Switching links and back.
   async firstPage() {
@@ -145,10 +160,10 @@ const tests = {
     await join('hello'); await a.locator('#toast', { hasText: 'لینک گروه نیست' }).waitFor(); await join('our link: ' + old + ' '); await sees(a, 'Sara');
     assert.ok(await a.isHidden('#useInput') && await a.isVisible('#callBtn') && await a.isVisible('#text')); await a.screenshot({ path: 'shots/inside.png' });
     await a.waitForFunction(() => board.pub); await a.fill('#text', 'in the old family'); await a.click('#write button'); await a.locator('#msgs li', { hasText: 'ارسال شد' }).waitFor({ timeout: 20000 });
-    await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.click('#newCode'); const fresh = await using(); assert.notEqual(fresh, old); await a.locator('#msgs li', { hasText: 'هنوز پیامی نیست' }).waitFor({ timeout: 10000 });
-    await a.click('#linkBox > summary'); await a.click('#changeCode'); await join(old); await sees(a, 'Sara'); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 });
-    await a.click('#linkBox > summary'); await a.click('#changeCode'); assert.equal(await a.locator('#list button').count(), 2); await a.screenshot({ path: 'shots/my-families.png' }); await a.locator('#list button').nth(1).click(); assert.equal(await using(), fresh);
-    await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.locator('#list button', { hasText: 'Sara' }).click(); assert.equal(await using(), old); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 }); await a.reload(); await sees(a, 'Sara'); // remembered: no first page
+    await a.click('#changeCode'); await a.click('#newCode'); const fresh = await using(); assert.notEqual(fresh, old); await a.locator('#msgs li', { hasText: 'هنوز پیامی نیست' }).waitFor({ timeout: 10000 });
+    await a.click('#changeCode'); await join(old); await sees(a, 'Sara'); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 });
+    await a.click('#changeCode'); assert.equal(await a.locator('#list button').count(), 2); await a.screenshot({ path: 'shots/my-families.png' }); await a.locator('#list button').nth(1).click(); assert.equal(await using(), fresh);
+    await a.click('#changeCode'); await a.locator('#list button', { hasText: 'Sara' }).click(); assert.equal(await using(), old); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 }); await a.reload(); await sees(a, 'Sara'); // remembered: no first page
     // Somebody new who opens the link is inside at once; the name is asked for with the first message only.
     const c = await person('', old); await c.locator('#callBtn:enabled').waitFor({ timeout: 20000 }); assert.ok(await c.isHidden('#join') && await c.isVisible('#text') && await c.isVisible('#name')); await sees(b, 'عضو گروه'); await c.screenshot({ path: 'shots/newcomer.png' });
     await c.waitForFunction(() => board.pub); await c.fill('#text', 'first words'); await c.click('#write button'); await c.locator('#toast', { hasText: 'نام خود را' }).waitFor(); assert.equal(await c.inputValue('#text'), 'first words');
@@ -212,6 +227,9 @@ const tests = {
   },
   async mistakes() {
     const p = await person('Reza', URL0 + '#r=abc'); await p.locator('#toast', { hasText: 'درست نیست' }).waitFor(); assert.ok(await p.isVisible('#useInput')); assert.equal(await p.evaluate(() => code.unpack('abc')), null);
+    assert.deepEqual(await p.evaluate(() => { const make = u => b64u(bytes(JSON.stringify([1, 'abcdefgh', 'علی', u, 'p'.repeat(24), b64u(new Uint8Array(32)), 111, 96, 3, 4, [['10.0.0.1', 5000, 0]]]))); return [code.unpack(make('user'))?.name, code.unpack(make('a\r\na=evil'))]; }), ['علی', null], 'no added lines');
+    // The signature arithmetic agrees with a well-known library.
+    for (const k of [1n, 2n, 3n, 2n ** 255n, ...Array.from({ length: 20 }, () => BigInt('0x' + randomBytes(31).toString('hex')) + 1n)]) assert.equal(await p.evaluate(k => sig.hex(sig.raw(sig.mul(BigInt(k))[0])), String(k)), getPublicKey(Uint8Array.from(Buffer.from(k.toString(16).padStart(64, '0'), 'hex'))));
     // A browser that keeps nothing still opens the family.
     await p.context().addInitScript(() => { if (location.search === '?none') Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('no', 'SecurityError'); } }); });
     await p.goto(URL0 + '?none#r=' + 'H'.repeat(21) + 'A'); await p.locator('#callBtn:enabled').waitFor({ timeout: 20000 }); await p.waitForFunction(() => board.pub);
@@ -234,4 +252,4 @@ try {
   });
   if (r.some(x => x.status === 'rejected')) { let i = 0; for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: `shots/fail-${i++}.png` }).catch(() => {}); process.exitCode = 1; }
   if (errors.length) { console.error('Page errors:', errors); note('Page errors: ' + errors.join(' | ')); process.exitCode = 1; }
-} finally { await browser.close(); server.close(); slow.close(); broker.close(); shelves.forEach(s => s.close()); }
+} finally { await browser.close(); server.close(); slow.close(); broker.close(); spare.close(); shelves.forEach(s => s.close()); }

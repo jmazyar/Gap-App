@@ -4,6 +4,7 @@
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
+const bytes = s => new TextEncoder().encode(s), text = b => new TextDecoder().decode(b);
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
 
 const code = {
@@ -12,18 +13,16 @@ const code = {
     const one = r => sdp.match(r)?.[1] ?? '', cands = new Map();
     for (const m of sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ (host|srflx)/gi)) cands.set(m[1] + ' ' + m[2], [m[1], +m[2], m[3] === 'host' ? 0 : 1]);
     const all = [...cands.values()], pub = all.filter(c => c[2]), own = all.filter(c => !c[2]);
-    return b64u(new TextEncoder().encode(JSON.stringify([1, id, name, one(/a=ice-ufrag:(\S+)/), one(/a=ice-pwd:(\S+)/),
+    return b64u(bytes(JSON.stringify([1, id, name, one(/a=ice-ufrag:(\S+)/), one(/a=ice-pwd:(\S+)/),
       b64u(one(/a=fingerprint:sha-256 (\S+)/i).split(':').map(x => parseInt(x, 16))),
       +one(/a=rtpmap:(\d+) opus\/48000/i), +one(/a=rtpmap:(\d+) VP8\/90000/i),
       +one(/a=extmap:(\d+)\S* \S*transport-wide-cc/), +one(/a=extmap:(\d+)\S* urn:ietf:params:rtp-hdrext:sdes:mid/), [...own.slice(0, 5), ...pub.slice(0, 5)]])));
   },
-  // The code comes from a message, so every field is checked before use.
+  // No field may contain a space or line break, so a message cannot add lines of its own to the description.
   unpack(s) {
     try {
-      const [v, id, name, u, p, f, opus, vp8, cc, mid, cands] = JSON.parse(new TextDecoder().decode(unb64(s))), fp = unb64(f);
-      const pt = n => Number.isInteger(n) && n > 0 && n < 128, ext = n => Number.isInteger(n) && n >= 0 && n < 256;
-      if (v !== 1 || !/^[\w-]{8,24}$/.test(id) || !/^[\w+/]{4,256}$/.test(u) || !/^[\w+/]{22,256}$/.test(p) || fp.length !== 32 || !pt(opus) || !pt(vp8) || !ext(cc) || !ext(mid)) return null;
-      if (!cands.length || !cands.every(([ip, port, k]) => /^[\w.:-]{2,80}$/.test(ip) && Number.isInteger(port) && port > 0 && port < 65536 && (k === 0 || k === 1))) return null;
+      const [v, id, name, u, p, f, opus, vp8, cc, mid, cands] = JSON.parse(text(unb64(s))), fp = unb64(f);
+      if (v !== 1 || fp.length !== 32 || !cands.length || /\s/.test([id, u, p, opus, vp8, cc, mid, cands])) return null;
       return { id, name: String(name).slice(0, 30), u, p, fp: [...fp].map(x => x.toString(16).padStart(2, '0').toUpperCase()).join(':'), opus, vp8, cc, mid, cands };
     } catch { return null; }
   },
@@ -40,6 +39,7 @@ const code = {
 };
 
 const LEVELS = [{ scale: 1, fps: 12, br: 130000 }, { scale: 2, fps: 5, br: 50000 }, { scale: 2, fps: 1, br: 25000 }, null];
+const CAM = (fps = 12) => ({ width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: fps, max: Math.max(fps, 5) } });
 // States: idle, mic, make, link (ringing, waiting for the reply), in (being called), wait (reply made), conn, live
 const call = {
   st: 'idle', want: true, over: new Set(), run: 0, k: 0, on() {}, note() {}, stats() {}, relay() {}, // want: start the camera when the call connects
@@ -49,7 +49,7 @@ const call = {
     const run = ++this.run;
     const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
     let s; // ask for both at once, so no question interrupts the call later; without a camera it is a voice call
-    if (this.want) try { s = await navigator.mediaDevices.getUserMedia({ audio, video: true }); } catch { if (run === this.run) { this.want = false; this.note('noCam'); } }
+    if (this.want) try { s = await navigator.mediaDevices.getUserMedia({ audio, video: CAM() }); } catch { if (run === this.run) { this.want = false; this.note('noCam'); } }
     if (!s) try { s = await navigator.mediaDevices.getUserMedia({ audio }); } catch (e) { if (run !== this.run) return false; throw e; }
     s.getVideoTracks().forEach(t => t.stop());
     const a = s.getAudioTracks()[0];
@@ -154,7 +154,7 @@ const call = {
   tell() { if (this.dc?.readyState === 'open') this.dc.send(JSON.stringify({ v: !!this.video && this.level < 3 })); },
   sender(kind) { return this.pc?.getTransceivers().find(t => t.receiver.track.kind === kind)?.sender; },
   async limit() {
-    const l = LEVELS[this.level];
+    const l = LEVELS[this.level]; this.video?.applyConstraints(CAM(l?.fps ?? 1)).catch(() => {}); // the camera takes no more pictures than are sent
     for (const kind of ['audio', 'video']) {
       const s = this.sender(kind), p = s?.getParameters(), e = p?.encodings?.[0]; if (!e) continue;
       if (kind === 'audio') Object.assign(e, { maxBitrate: this.weak ? 12000 : 20000, priority: 'high', networkPriority: 'high' });
@@ -179,7 +179,7 @@ const call = {
     else if (this.weak && this.calm >= 5) { this.weak = false; await this.limit(); }
     if (!this.video) return;
     if (bad) {
-      if (this.level < 3) { if (this.good < 5 && this.level) this.need = Math.min(40, this.need * 2); this.level++; await this.limit(); }
+      if (this.level < 3) { if (this.good < 5 && this.level) this.need = Math.min(40, this.need * 2); this.level = Math.min(3, this.level + (loss > .3 ? 2 : 1)); await this.limit(); }
       this.good = 0;
     } else if (++this.good >= this.need && this.level > 0) { this.level--; this.good = 0; await this.limit(); }
   },
@@ -190,7 +190,7 @@ const call = {
     if (this.video) { this.video.stop(); this.video = null; if (!flip) { await this.sender('video')?.replaceTrack(null); await this.limit(); this.on(); return; } }
     if (flip) this.face = this.face === 'environment' ? 'user' : 'environment';
     try {
-      const t = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: this.face || 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 12, max: 15 } } })).getTracks()[0];
+      const t = (await navigator.mediaDevices.getUserMedia({ video: { ...CAM(), facingMode: this.face || 'user' } })).getTracks()[0];
       if (this.pc !== pc) { t.stop(); return; }
       this.video = t; this.level = 1; this.good = 0;
       await this.sender('video')?.replaceTrack(t);

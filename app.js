@@ -98,7 +98,7 @@ function enter(c) {
 }
 // Repeats the call (for 5 minutes) or the answer until the other side reacts, and tells the others who is in a call.
 function carry() {
-  const s = call.st, busy = s === 'live' || s === 'conn'; if (busy !== meet.busy) { meet.busy = busy; meet.send({ t: 'hi' }); }
+  const s = call.st, busy = s === 'live' || s === 'conn'; if (busy !== meet.busy) { meet.busy = busy; meet.send({ t: 'hi' }); if (busy) board.pause(); else if (!document.hidden) board.connect(); } // the line belongs to the call
   const now = ['link', 'wait'].includes(s) ? s + call.id : ''; if (now === carried) return;
   carried = now; clearInterval(carryT); if (!now) return;
   rang = Date.now(); let n = 0; const id = call.id, msg = { t: s === 'link' ? 'call' : 'answer', id, code: call.mine };
@@ -162,7 +162,7 @@ $('useForm').onsubmit = e => {
   $('useInput').value = ''; enter(c);
 };
 $('changeCode').onclick = () => { $('linkBox').open = false; enter(''); scrollTo(0, 0); }; // back to the first page
-$('callBtn').onclick = () => call.start(myName()).catch(e => { console.error(e); call.close('failed'); });
+$('callBtn').onclick = () => { meet.all(); call.start(myName()).catch(e => { console.error(e); call.close('failed'); }); };
 $('yes').onclick = () => call.accept(myName()).catch(e => { console.error(e); call.close('failed'); });
 $('no').onclick = () => { if (call.caller && call.st === 'link') missed(); if (call.id && !['live', 'conn'].includes(call.st)) meet.send({ t: call.caller ? 'cancel' : 'no', id: call.id }); call.hangup(); };
 $('mute').onclick = () => call.mute(); $('cam').onclick = () => {
@@ -180,7 +180,7 @@ document.querySelectorAll('.link').forEach(e => e.onclick = () => e.select());
 let away = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { away = Date.now(); if (call.st === 'idle') board.pause(); return; }
-  seen = store.get('seen', 0); board.connect();
+  seen = store.get('seen', 0); if (!meet.busy) board.connect();
   if (call.st !== 'idle') wake(true);
   else if (family) { if (Date.now() - away > 30000) enter(family); else meet.send({ t: 'hi', ask: 1 }); } // phones cut idle connections in the background
 });

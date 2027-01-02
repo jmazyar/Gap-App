@@ -20,7 +20,7 @@ jobs:
       - run: npm install --no-save playwright ws esbuild nostr-tools
       - name: Make the files smaller (the tests below run on the result)
         run: |
-          npx esbuild _site/*.js _site/*.css --minify --charset=utf8 --outdir=_site --allow-overwrite
+          npx esbuild _site/*.js _site/*.css --minify --drop:console --charset=utf8 --outdir=_site --allow-overwrite
           node tests/pack.mjs
       - run: npx playwright install --with-deps chromium
       - run: node tests/e2e.mjs

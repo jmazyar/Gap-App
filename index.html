@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#17694a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
+<link rel="dns-prefetch" href="//broker.emqx.io">
+<link rel="dns-prefetch" href="//nos.lol">
 <link rel="stylesheet" href="app.css">
 <title>گپ</title>
 </head>
@@ -25,10 +27,10 @@
     <small>فقط نفر اول لینک تازه می‌سازد. بقیه با لینکی که برایشان فرستاده شده وارد می‌شوند.</small>
   </section>
   <section id="room" hidden>
-    <p id="state" role="status">در حال اتصال…</p>
+    <div class="bar"><p id="state" role="status">در حال اتصال…</p><button id="changeCode">گروه‌های من</button></div>
     <button class="main big" id="callBtn" disabled>تماس تصویری</button>
     <section id="board">
-      <div id="top"><h2>پیام‌ها</h2><select id="zone" aria-label="ساعت پیام‌ها"><option value="Asia/Tehran">به وقت ایران</option><option value="Asia/Shanghai">به وقت چین</option><option value="Europe/Berlin">به وقت آلمان</option></select></div>
+      <div class="bar"><h2>پیام‌ها</h2><select id="zone" aria-label="ساعت پیام‌ها"><option value="Asia/Tehran">به وقت ایران</option><option value="Asia/Shanghai">به وقت چین</option><option value="Europe/Berlin">به وقت آلمان</option></select></div>
       <ol id="msgs" aria-live="polite"></ol>
       <form id="write"><textarea id="text" placeholder="پیامی بگذارید…" aria-label="پیامی بگذارید…" rows="1" maxlength="1000" dir="auto"></textarea><button class="main">فرستادن</button></form>
       <small id="stores" role="status"></small>
@@ -37,7 +39,7 @@
     <details id="linkBox">
       <summary>لینک گروه</summary>
       <input id="familyLink" aria-label="لینک گروه" class="link" dir="ltr" readonly>
-      <div class="row"><button id="copyFamily">کپی لینک</button><button id="changeCode">تغییر لینک</button></div>
+      <button id="copyFamily">کپی لینک</button>
     </details>
   </section>
 </main>
