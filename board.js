@@ -1,7 +1,8 @@
 'use strict';
 // The message board. Messages wait, encrypted, in several free public stores (Nostr relays), so people need not be
 // online together. All keys come from the family link. Every phone also keeps a copy and refills a store that lost one.
-const BOARD = self.GAP_BOARD || ['wss://nos.lol', 'wss://nostr.mom', 'wss://relay.snort.social', 'wss://offchain.pub'];
+// The first two are opened first and have different owners; nos.lol and nostr.mom belong to the same one.
+const BOARD = self.GAP_BOARD || ['wss://nos.lol', 'wss://offchain.pub', 'wss://relay.snort.social', 'wss://nostr.mom'];
 
 // The signature these stores require (BIP-340 over secp256k1)
 const sig = {
@@ -32,7 +33,7 @@ const sig = {
 
 const KIND = 30078, DAY = 86400, KEEP = 90 * DAY;
 const board = {
-  // items: id -> { m: message, ev: signed event or null while waiting, on: stores known to hold it }
+  // items: id -> { m: message, ev: signed event or null while waiting, on: stores known to hold it, no: stores that refused it }
   items: new Map(), links: {}, sync: {}, run: 0, skew: 0, change() {},
   now() { return Math.floor(Date.now() / 1000) + this.skew; },
   list() { return [...this.items.values()].filter(x => !x.m.del).sort((a, b) => a.m.ts - b.m.ts); },
@@ -75,16 +76,16 @@ const board = {
     ws.onmessage = e => {
       if (!mine()) return; let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m[0] === 'EVENT') this.queue(() => this.take(m[2], url, l));
-      else if (m[0] === 'OK') this.queue(() => { const x = [...this.items.values()].find(x => x.ev?.id === m[1]); if (!m[2]) console.warn(url, m[3]); else if (x && !x.on.includes(url)) { x.on.push(url); this.save(); } });
+      else if (m[0] === 'OK') this.queue(() => { const x = [...this.items.values()].find(x => x.ev?.id === m[1]); if (!m[2]) { console.warn(url, m[3]); if (x && /^(invalid|blocked)/.test(m[3])) { x.no = [...(x.no || []), url]; this.save(); } } else if (x && !x.on.includes(url)) { x.on.push(url); this.save(); } });
       else if (m[0] === 'CLOSED') ws.close();
       else if (m[0] === 'EOSE') this.queue(async () => {
         l.ready = true; this.sync[url] = { last: this.now(), full: l.full ? this.now() : this.sync[url].full }; await this.flush();
         this.refill(); this.save();
       });
     };
-    ws.onclose = () => { if (!mine()) return; l.ready = false; this.change(); l.timer = setTimeout(() => { if (mine()) this.open(url, Date.now() - from > 60000 ? 4000 : Math.min(wait * 2, 120000)); }, wait); };
+    ws.onclose = () => { if (!mine()) return; l.ready = false; this.change(); l.timer = setTimeout(() => { if (mine()) this.open(url, Date.now() - from > 60000 ? 4000 : Math.min(wait * 2, 120000)); }, wait * (1 + Math.random() / 2)); };
   },
-  put(url, x) { const l = this.links[url]; if (l?.ready && l.ws.readyState === 1 && !l.sent.has(x.ev.id)) { l.sent.add(x.ev.id); l.ws.send(JSON.stringify(['EVENT', x.ev])); } },
+  put(url, x) { const l = this.links[url]; if (l?.ready && l.ws.readyState === 1 && !l.sent.has(x.ev.id) && !x.no?.includes(url)) { l.sent.add(x.ev.id); l.ws.send(JSON.stringify(['EVENT', x.ev])); } },
   // Gives every connected store what it lacks. Runs whenever another store has answered, since that one may have known more.
   refill() {
     for (const [url, l] of Object.entries(this.links)) if (l.ready) for (const [id, x] of this.items)
@@ -107,7 +108,7 @@ const board = {
       const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.box, bytes(JSON.stringify(x.m))));
       const at = Math.max(this.now(), (x.after || 0) + 1), ev = { pubkey: this.pub, created_at: at, kind: KIND, tags: [['d', id], ['expiration', String(at + KEEP)]], content: btoa(String.fromCharCode(...iv, ...ct)) };
       const hash = await sig.sha(bytes(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content]))); ev.id = sig.hex(hash); ev.sig = await sig.sign(this.key, hash);
-      x.ev = ev; x.on = []; delete x.after; for (const u of BOARD) this.put(u, x);
+      x.ev = ev; x.on = []; delete x.no; delete x.after; for (const u of BOARD) this.put(u, x);
     }
     this.save();
   },

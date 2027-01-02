@@ -32,26 +32,27 @@ broker.on('connection', ws => ws.on('message', d => {
 }).on('close', () => subs.delete(ws)));
 // A small message store that checks signatures like the real ones.
 function shelf() {
-  const s = new WebSocketServer({ port: 0 }), events = new Map(), subs = new Map();
+  const s = new WebSocketServer({ port: 0 }), events = new Map(), subs = new Map(), it = { url: `ws://localhost:${s.address().port}`, events, tries: 0, close: () => s.close() };
   s.on('connection', ws => ws.on('message', d => {
     const [t, a, f] = JSON.parse(d), say = o => ws.send(JSON.stringify(o));
     if (t === 'REQ') { subs.set(ws, f); const hits = [...events.values()].filter(e => f.authors.includes(e.pubkey) && e.created_at >= (f.since || 0)); hits.forEach(e => say(['EVENT', a, e])); say(['EOSE', a]); }
     else if (t === 'EVENT') {
+      it.tries++; if (it.refuse) return say(['OK', a.id, false, 'invalid: created_at too early']);
       if (!verifyEvent(a)) return say(['OK', a.id, false, 'invalid: signature']);
       const k = a.pubkey + a.tags.find(x => x[0] === 'd')[1], old = events.get(k); if (!old || old.created_at < a.created_at) { events.set(k, a); for (const [c, f] of subs) if (c.readyState === 1 && f.authors.includes(a.pubkey)) c.send(JSON.stringify(['EVENT', 'b', a])); }
       say(['OK', a.id, true, '']);
     }
   }).on('close', () => subs.delete(ws)));
-  return { url: `ws://localhost:${s.address().port}`, events, close: () => s.close() };
+  return it;
 }
 const shelves = [shelf(), shelf()];
 const LOCAL = [`ws://localhost:${broker.address().port}`];
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 fs.mkdirSync('shots', { recursive: true });
 const errors = [];
-async function person(name, url = URL0, points = LOCAL) {
+async function person(name, url = URL0, points = LOCAL, stores = shelves) {
   const c = await browser.newContext({ viewport: { width: 360, height: 740 }, timezoneId: 'UTC', permissions: ['microphone', 'camera'] });
-  if (points) await c.addInitScript(([m, b]) => { window.GAP_MEET = m; window.GAP_BOARD = b; }, [points, shelves.map(s => s.url)]);
+  if (points) await c.addInitScript(([m, b]) => { window.GAP_MEET = m; window.GAP_BOARD = b; }, [points, stores.map(s => s.url)]);
   await c.addInitScript(n => { if (!localStorage.getItem('gap.name')) localStorage.setItem('gap.name', JSON.stringify(n)); }, name);
   const p = await c.newPage(); p.on('pageerror', e => errors.push(name + ': ' + e.message)); await p.goto(url); return p;
 }
@@ -115,7 +116,8 @@ const tests = {
     shelves[0].events.clear(); // one store loses everything
     let b = await person('Sara', url); await line(b, 'dinner at 8').filter({ hasText: 'تازه' }).waitFor({ timeout: 20000 });
     const ts = await b.evaluate(() => board.list()[0].m.ts), clock = plus => new Date((ts + plus) * 1000).toISOString().slice(11, 16).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]), shows = async (plus, why) => assert.ok((await line(b, 'dinner at 8').innerText()).includes(clock(plus)), why);
-    await shows(12600, 'Iran time first'); assert.equal(await b.locator('#zone option').count(), 3); await b.selectOption('#zone', 'Europe/Berlin'); await b.selectOption('#zone', 'Asia/Shanghai'); await shows(28800, 'the chosen time'); await b.screenshot({ path: 'shots/board.png' });
+    const western = async () => /ژان|فور|مارس|آور|مه(?!ر)|ژوئ|جول|اوت|سپت|اکت|نوام|دسام/.test(await line(b, 'dinner at 8').locator('small').innerText()); // month names
+    await shows(12600, 'Iran time first'); assert.equal(await western(), false, 'Persian calendar'); assert.equal(await b.locator('#zone option').count(), 3); for (const z of ['Europe/Berlin', 'Asia/Shanghai']) { await b.selectOption('#zone', z); assert.equal(await western(), true, 'Gregorian calendar ' + z); } await shows(28800, 'the chosen time'); await b.screenshot({ path: 'shots/board.png' });
     for (let i = 0; i < 50 && ours(shelves[0]).length < 1; i++) await b.waitForTimeout(200); assert.equal(ours(shelves[0]).length, 1, 'a phone refills the store');
     await leave(b, 'yes please'); await line(b, 'yes please').filter({ hasText: 'ارسال شد' }).waitFor(); await b.reload(); await line(b, 'yes please').waitFor(); await shows(28800, 'the choice is remembered'); assert.equal(await b.locator('#msgs li.new').count(), 0, 'seen once, no longer new');
     // Written without internet, sent later; the history stays readable meanwhile.
@@ -126,6 +128,13 @@ const tests = {
     await line(b, 'dinner at 8').waitFor({ state: 'detached', timeout: 10000 }); await shut(b, c);
     a = await person('Ali', url); await line(a, 'from the train').waitFor({ timeout: 20000 }); assert.equal(await line(a, 'dinner').count(), 0); assert.equal(await line(a, 'yes please').count(), 1);
     await a.locator('#callBtn:enabled').waitFor(); await a.click('#callBtn'); await at(a, 'link'); await a.waitForTimeout(11000); await a.click('#no'); await line(a, 'تماس تصویری بی‌پاسخ').waitFor(); await shut(a);
+  },
+  // A store that refuses a message is not asked again, not even at the weekly full check.
+  async refusedOnce() {
+    const good = shelf(), strict = shelf(); strict.refuse = true; const a = await person('Ali', URL0 + '#r=' + 'K'.repeat(21) + 'A', LOCAL, [good, strict]), ready = () => a.waitForFunction(() => Object.values(board.links).filter(l => l.ready).length === 2, null, { timeout: 20000 });
+    await ready(); await a.fill('#text', 'kept by one'); await a.click('#write button'); await a.locator('#msgs li', { hasText: 'ارسال شد' }).waitFor({ timeout: 20000 }); await a.waitForFunction(() => board.list()[0].no?.length === 1);
+    await a.evaluate(() => { const s = store.get('board'); s.sync = {}; store.set('board', s); }); await a.reload(); await ready(); await a.waitForTimeout(2000);
+    assert.equal(strict.tries, 1); assert.equal(good.events.size, 1); await shut(a); good.close(); strict.close();
   },
   // First page: join with a link. Inside: call and messages. Switching links and back.
   async firstPage() {
