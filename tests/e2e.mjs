@@ -70,7 +70,7 @@ const tests = {
   // The normal way: one link, opened once.
   async familyLink() {
     const a = await person('Ali'); await a.context().grantPermissions(['microphone', 'camera', 'clipboard-read', 'clipboard-write']);
-    await a.click('#newCode'); await a.locator('#state', { hasText: 'Nobody else is here' }).waitFor(); await a.click('#linkBox > summary'); await a.click('#copyFamily'); await a.locator('#toast', { hasText: 'Copied' }).waitFor();
+    await a.click('#newCode'); await a.locator('#state', { hasText: 'کسی اینجا نیست' }).waitFor(); await a.click('#linkBox > summary'); await a.click('#copyFamily'); await a.locator('#toast', { hasText: 'کپی شد' }).waitFor();
     const msg = await a.evaluate(() => navigator.clipboard.readText()); assert.equal(msg, await a.inputValue('#familyLink')); await a.screenshot({ path: 'shots/family.png' });
     const b = await person('Sara', link(msg)); assert.ok(!b.url().includes('#'));
     const c = await person('Reza', link(msg)); await Promise.all([sees(a, 'Sara'), sees(a, 'Reza'), sees(b, 'Ali'), sees(c, 'Ali')]);
@@ -83,13 +83,13 @@ const tests = {
     await a.waitForTimeout(1000);
     const n0 = [await heard(a), await heard(b)]; await talk(a, b); assert.ok(await heard(a) > n0[0] + 3 && await heard(b) > n0[1] + 3, 'the same call goes on');
     // During the call: who is on it, who else is online, and the link again.
-    await a.click('#info'); await a.locator('#people li', { hasText: 'Sara' }).filter({ hasText: 'on this call' }).waitFor(); await a.locator('#people li', { hasText: 'Reza' }).filter({ hasText: 'online' }).waitFor();
+    await a.click('#info'); await a.locator('#people li', { hasText: 'Sara' }).filter({ hasText: 'در این تماس' }).waitFor(); await a.locator('#people li', { hasText: 'Reza' }).filter({ hasText: 'آنلاین' }).waitFor();
     assert.equal(await a.locator('#people li').count(), 3); assert.equal(await shared(a), msg); await a.screenshot({ path: 'shots/in-call-people.png' });
-    await sees(c, 'Ali (in a call)'); await a.click('#info'); assert.ok(await a.isHidden('#steps'));
+    await sees(c, 'Ali (در تماس)'); await a.click('#info'); assert.ok(await a.isHidden('#steps'));
     await b.click('#no'); await at(a, 'idle', 5000); await Promise.all([sees(a, 'Sara'), sees(b, 'Ali')]);
     await b.reload(); await sees(b, 'Ali'); await a.click('#callBtn'); await at(b, 'in'); await a.click('#no'); await at(b, 'idle'); // remembered, and cancelling works
     await c.close(); await a.waitForFunction(() => meet.online().length === 1, null, { timeout: 90000 });
-    await a.click('#callBtn'); await at(b, 'in'); await b.click('#no'); await a.locator('#toast', { hasText: 'declined the call' }).waitFor(); await at(a, 'idle');
+    await a.click('#callBtn'); await at(b, 'in'); await b.click('#no'); await a.locator('#toast', { hasText: 'رد کرد' }).waitFor(); await at(a, 'idle');
     await Promise.all([a.click('#callBtn'), b.click('#callBtn')]); await talk(a, b); await shut(a, b, c); // both call at once
   },
   // The caller waits alone, copies the link again, and the call rings for whoever opens it.
@@ -103,40 +103,46 @@ const tests = {
   async messageBoard() {
     const url = URL0 + '#r=' + 'E'.repeat(21) + 'A', line = (p, s) => p.locator('#msgs li', { hasText: s }), leave = async (p, s) => { await p.fill('#text', s); await p.click('#write button'); };
     const ours = s => [...s.events.values()].filter(e => e.pubkey === pub); let pub;
-    let a = await person('Ali', url); await a.waitForFunction(() => board.pub); await leave(a, 'سلام, dinner at 8?'); await line(a, 'dinner at 8').filter({ hasText: 'sent' }).waitFor({ timeout: 20000 }); pub = await a.evaluate(() => board.pub);
+    let a = await person('Ali', url); await a.waitForFunction(() => board.pub); await leave(a, 'سلام, dinner at 8?'); await line(a, 'dinner at 8').filter({ hasText: 'ارسال شد' }).waitFor({ timeout: 20000 }); pub = await a.evaluate(() => board.pub);
     await a.waitForFunction(() => board.list()[0].on.length === 2); assert.ok(shelves.every(s => ours(s).length === 1 && !/dinner|Ali/.test(JSON.stringify(ours(s))))); await shut(a);
     shelves[0].events.clear(); // one store loses everything
-    let b = await person('Sara', url); await line(b, 'dinner at 8').filter({ hasText: 'new' }).waitFor({ timeout: 20000 }); await b.screenshot({ path: 'shots/board.png' });
+    let b = await person('Sara', url); await line(b, 'dinner at 8').filter({ hasText: 'تازه' }).waitFor({ timeout: 20000 }); await b.screenshot({ path: 'shots/board.png' });
     for (let i = 0; i < 50 && ours(shelves[0]).length < 1; i++) await b.waitForTimeout(200); assert.equal(ours(shelves[0]).length, 1, 'a phone refills the store');
-    await leave(b, 'yes please'); await line(b, 'yes please').filter({ hasText: 'sent' }).waitFor(); await b.reload(); await line(b, 'yes please').waitFor(); assert.equal(await b.locator('#msgs li.new').count(), 0, 'seen once, no longer new');
+    await leave(b, 'yes please'); await line(b, 'yes please').filter({ hasText: 'ارسال شد' }).waitFor(); await b.reload(); await line(b, 'yes please').waitFor(); assert.equal(await b.locator('#msgs li.new').count(), 0, 'seen once, no longer new');
     // Written without internet, sent later; the history stays readable meanwhile.
-    await b.waitForFunction(() => navigator.serviceWorker.controller); await b.context().setOffline(true); await b.reload(); await line(b, 'dinner at 8').waitFor(); await b.waitForFunction(() => board.pub); await b.evaluate(() => board.pause()); await leave(b, 'from the train'); await line(b, 'from the train').filter({ hasText: 'waiting' }).waitFor();
-    await b.context().setOffline(false); await b.reload(); await line(b, 'from the train').filter({ hasText: 'sent' }).waitFor({ timeout: 20000 });
+    await b.waitForFunction(() => navigator.serviceWorker.controller); await b.context().setOffline(true); await b.reload(); await line(b, 'dinner at 8').waitFor(); await b.waitForFunction(() => board.pub); await b.evaluate(() => board.pause()); await leave(b, 'from the train'); await line(b, 'from the train').filter({ hasText: 'در انتظار' }).waitFor();
+    await b.context().setOffline(false); await b.reload(); await line(b, 'from the train').filter({ hasText: 'ارسال شد' }).waitFor({ timeout: 20000 });
     // Anyone can delete for everyone, and it does not come back from a phone that still had it.
     const c = await person('Reza', url); await line(c, 'yes please').waitFor({ timeout: 20000 }); c.on('dialog', d => d.accept()); await line(c, 'dinner at 8').locator('button').click(); await line(c, 'dinner at 8').waitFor({ state: 'detached' });
     await line(b, 'dinner at 8').waitFor({ state: 'detached', timeout: 10000 }); await shut(b, c);
     a = await person('Ali', url); await line(a, 'from the train').waitFor({ timeout: 20000 }); assert.equal(await line(a, 'dinner').count(), 0); assert.equal(await line(a, 'yes please').count(), 1);
-    await a.locator('#callBtn:enabled').waitFor(); await a.click('#callBtn'); await at(a, 'link'); await a.waitForTimeout(11000); await a.click('#no'); await line(a, 'Missed video call').waitFor(); await shut(a);
+    await a.locator('#callBtn:enabled').waitFor(); await a.click('#callBtn'); await at(a, 'link'); await a.waitForTimeout(11000); await a.click('#no'); await line(a, 'تماس تصویری بی‌پاسخ').waitFor(); await shut(a);
   },
   // First page: join with a link. Inside: call and messages. Switching links and back.
   async firstPage() {
+    const probe = await person('', URL0); assert.equal(await probe.evaluate(() => Object.values(T).concat(document.title, document.body.innerText).filter(x => /[a-z]/i.test(x)).join()), '', 'Persian only'); await shut(probe);
     const old = URL0 + '#r=' + 'F'.repeat(21) + 'A', a = await person('Ali'), b = await person('Sara', old); await a.screenshot({ path: 'shots/first-page.png' });
     assert.ok(await a.isVisible('#useInput') && await a.isHidden('#callBtn') && await a.isHidden('#text') && await a.isHidden('#goBack'));
     const join = async s => { await a.fill('#useInput', s); await a.click('#useForm button'); }, using = () => a.inputValue('#familyLink');
-    await join('hello'); await a.locator('#toast', { hasText: 'not a family link' }).waitFor(); await join('our link: ' + old + ' '); await sees(a, 'Sara');
+    await join('hello'); await a.locator('#toast', { hasText: 'لینک خانواده نیست' }).waitFor(); await join('our link: ' + old + ' '); await sees(a, 'Sara');
     assert.ok(await a.isHidden('#useInput') && await a.isVisible('#callBtn') && await a.isVisible('#text')); await a.screenshot({ path: 'shots/inside.png' });
-    await a.waitForFunction(() => board.pub); await a.fill('#text', 'in the old family'); await a.click('#write button'); await a.locator('#msgs li', { hasText: 'sent' }).waitFor({ timeout: 20000 });
-    await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.click('#newCode'); const fresh = await using(); assert.notEqual(fresh, old); await a.locator('#msgs li', { hasText: 'No messages yet' }).waitFor({ timeout: 10000 });
+    await a.waitForFunction(() => board.pub); await a.fill('#text', 'in the old family'); await a.click('#write button'); await a.locator('#msgs li', { hasText: 'ارسال شد' }).waitFor({ timeout: 20000 });
+    await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.click('#newCode'); const fresh = await using(); assert.notEqual(fresh, old); await a.locator('#msgs li', { hasText: 'هنوز پیامی نیست' }).waitFor({ timeout: 10000 });
     await a.click('#linkBox > summary'); await a.click('#changeCode'); await join(old); await sees(a, 'Sara'); await a.locator('#msgs li', { hasText: 'in the old family' }).waitFor({ timeout: 20000 });
+    await a.click('#linkBox > summary'); await a.click('#changeCode'); assert.equal(await a.inputValue('#useInput'), old); await a.click('#goBack'); assert.equal(await using(), fresh);
     await a.click('#linkBox > summary'); await a.click('#changeCode'); await a.click('#goBack'); assert.equal(await using(), old); await a.reload(); await sees(a, 'Sara'); // remembered: no first page
-    // Somebody new who opens the link is asked for a name once.
-    const c = await person('', old); assert.equal(await c.inputValue('#useInput'), old); await c.click('#useForm button'); await c.locator('#toast', { hasText: 'enter your name' }).waitFor(); assert.ok(await c.isHidden('#callBtn'));
-    await c.fill('#name', 'Reza'); await c.click('#useForm button'); await sees(b, 'Reza'); await shut(a, b, c);
+    // Somebody new who opens the link is inside at once; the name is asked for with the first message only.
+    const c = await person('', old); await c.locator('#callBtn:enabled').waitFor({ timeout: 20000 }); assert.ok(await c.isHidden('#join') && await c.isVisible('#text') && await c.isVisible('#name')); await sees(b, 'خانواده'); await c.screenshot({ path: 'shots/newcomer.png' });
+    await c.waitForFunction(() => board.pub); await c.fill('#text', 'first words'); await c.click('#write button'); await c.locator('#toast', { hasText: 'نام خود را' }).waitFor(); assert.equal(await c.inputValue('#text'), 'first words');
+    await c.fill('#name', 'Reza'); await c.press('#name', 'Enter'); await b.locator('#msgs li', { hasText: 'first words' }).filter({ hasText: 'Reza' }).waitFor({ timeout: 20000 }); await sees(b, 'Reza');
+    await c.click('#text'); assert.ok(await c.isHidden('#name')); await c.click('#linkBox > summary'); assert.equal(await c.inputValue('#name'), 'Reza');
+    // A link to another family also leads straight there, and the earlier one can be opened again.
+    const other = URL0 + '#r=' + 'G'.repeat(21) + 'A'; await c.goto(other); await c.waitForFunction(x => document.getElementById('familyLink').value === x, other); await c.click('#changeCode'); await c.click('#goBack'); assert.equal(await c.inputValue('#familyLink'), old); await shut(a, b, c);
   },
   // The same through the real public stores: one person leaves, the other comes later.
   async publicStores() {
     const url = URL0 + '#r=' + randomBytes(16).toString('base64url'), a = await person('Ali', url, null); await a.waitForFunction(() => board.pub); await a.fill('#text', 'kept for later'); await a.click('#write button');
-    await a.locator('#msgs li', { hasText: 'sent' }).waitFor({ timeout: 40000 }); await a.waitForTimeout(3000); console.log('public stores that kept it:', await a.evaluate(() => board.list()[0].on.join(', '))); await shut(a);
+    await a.locator('#msgs li', { hasText: 'ارسال شد' }).waitFor({ timeout: 40000 }); await a.waitForTimeout(3000); console.log('public stores that kept it:', await a.evaluate(() => board.list()[0].on.join(', '))); await shut(a);
     const b = await person('Sara', url, null); await b.locator('#msgs li', { hasText: 'kept for later' }).waitFor({ timeout: 40000 }); b.on('dialog', d => d.accept()); await b.locator('#msgs li button').click(); await b.waitForTimeout(3000); await shut(b);
   },
   // A different link never meets, and a dropped meeting service comes back.
@@ -153,7 +159,7 @@ const tests = {
   },
   async call() {
     const { a, b, ask, ans } = await dial('call'); console.log('link length:', link(ask).length, 'reply length:', link(ans).length); assert.ok(link(ask).length < 700);
-    assert.equal(await a.innerText('#callBtn'), 'Video call');
+    assert.equal(await a.innerText('#callBtn'), 'تماس تصویری');
     await b.screenshot({ path: 'shots/call-reply.png' });
     await a.fill('#replyBox', ask); await at(a, 'link'); // the caller's own link is not a reply
     await a.fill('#replyBox', ans); await Promise.all([at(a, 'live'), at(b, 'live')]); assert.equal(await a.innerText('#peer'), 'Sara');
@@ -190,13 +196,13 @@ const tests = {
   // Tapping the reply opens a second page that passes it to the waiting one.
   async tapReply() {
     const { a, b, ans } = await dial(); const second = await a.context().newPage(); await second.goto(link(ans));
-    await second.locator('#intro', { hasText: 'Reply received' }).waitFor({ timeout: 10000 }); await Promise.all([at(a, 'live'), at(b, 'live')]); await shut(a, b);
+    await second.locator('#intro', { hasText: 'پاسخ رسید' }).waitFor({ timeout: 10000 }); await Promise.all([at(a, 'live'), at(b, 'live')]); await shut(a, b);
   },
   async mistakes() {
-    const [x, y] = await Promise.all([dial(), dial()]); await x.a.fill('#replyBox', y.ans); await x.a.locator('#toast', { hasText: 'not for this call' }).waitFor(); await at(x.a, 'link');
-    await x.a.fill('#replyBox', x.ans.slice(0, -40)); await x.a.locator('#toast', { hasText: 'not copied completely' }).waitFor(); await at(x.a, 'link');
-    const p = await person('Reza', link(x.ans)); await p.locator('#intro', { hasText: 'No call is waiting' }).waitFor({ timeout: 10000 });
-    await p.goto(URL0 + '#c=abc'); await p.locator('#toast', { hasText: 'link is wrong' }).waitFor(); await at(p, 'idle');
+    const [x, y] = await Promise.all([dial(), dial()]); await x.a.fill('#replyBox', y.ans); await x.a.locator('#toast', { hasText: 'برای این تماس نیست' }).waitFor(); await at(x.a, 'link');
+    await x.a.fill('#replyBox', x.ans.slice(0, -40)); await x.a.locator('#toast', { hasText: 'کامل کپی' }).waitFor(); await at(x.a, 'link');
+    const p = await person('Reza', link(x.ans)); await p.locator('#intro', { hasText: 'منتظر پاسخ نیست' }).waitFor({ timeout: 10000 });
+    await p.goto(URL0 + '#c=abc'); await p.locator('#toast', { hasText: 'درست نیست' }).waitFor(); await at(p, 'idle');
     await p.goto(link(y.ask)); await at(p, 'in'); await p.click('#no'); await at(p, 'idle'); await shut(x.a, x.b, y.a, y.b, p);
   },
   async testPage() {

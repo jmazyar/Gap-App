@@ -1,25 +1,26 @@
 'use strict';
 const T = {
-  app: 'Gap', name: 'Your name', start: 'Video call', test: 'Connection test', intro: 'Family video calls, no sign-up.',
-  needLink: 'Only the first person makes a new link. Everyone else joins with the link they were sent.', newCode: 'Make a new family link', familyLink: 'Family link', copy: 'Copy link', changeCode: 'Change link or name', needName: 'Please enter your name first', switchQ: 'This link is for a different family. Move to it?',
-  off: 'Connecting…', alone: 'Nobody else is here yet', here: 'here now', sOut: 'Ringing…', noAnswer: 'No answer', declined: 'declined the call', missed: 'Missed call', elsewhere: 'Someone else answered',
-  backup: 'Backup: call with a link', linkBtn: 'Make a call link',
-  how1: 'Send the call link with any messenger.', how2: 'The other person opens it in Chrome, answers, and sends you a reply link.', how3: 'Paste the reply here and the call connects.',
-  answer: 'Answer', decline: 'Decline', cancel: 'Cancel', hang: 'End', mute: 'Mute', camera: 'Camera', flip: 'Flip', family: 'Family',
-  sMic: 'Please allow the microphone', sMake: 'Preparing…', sLink: 'Waiting for the reply', sIn: 'wants to call you', sWait: 'Waiting for the call to connect', sConn: 'Connecting…', sLive: 'Connected', weak: 'Weak connection',
-  useJoin: 'Join', usePaste: 'Paste the link here', useBad: 'This is not a family link', goBack: 'Open my previous link',
-  board: 'Messages', write: 'Leave a message…', send: 'Send', remove: 'Delete message', removeQ: 'Delete this message for everyone?', noMsgs: 'No messages yet', waiting: 'waiting to send', sent: 'sent', tried: 'Missed video call', isNew: 'new', storesOff: 'Message stores not reachable. Messages wait on this phone.',
-  info: 'People, link', you: 'You', inCall: 'on this call', busy: 'in a call', online: 'online',
-  waitStep: 'If nobody is here, send the family link again and wait on this page. It rings for whoever opens it.',
-  callStep: '1. Send this link and keep this page open.', step2: '2. Copy the reply you receive and paste it here.', paste: 'Paste reply', replyBox: 'Reply link',
-  replyStep: 'Send the reply to the caller and come back to this page. The call connects by itself.',
-  wrongReply: 'This reply is not for this call', noPaste: 'Paste the reply into the box', handed: 'Reply received. Go back to the call page.', noCall: 'No call is waiting for a reply in this browser. Copy the reply and paste it into the call page.', badLink: 'The link is wrong or was not copied completely', copied: 'Copied. Paste it into your messenger.',
-  noMic: 'Microphone not available', noCam: 'Camera not available', ended: 'Call ended', failed: 'A direct call was not possible. Try again with both of you on Wi-Fi.', old: 'Please update Chrome, or open the link in Chrome.'
+  app: 'گپ', name: 'نام شما', start: 'تماس تصویری', test: 'تست اتصال', intro: 'تماس تصویری و پیام خانوادگی، بدون ثبت‌نام.',
+  needLink: 'فقط نفر اول لینک تازه می‌سازد. بقیه با لینکی که برایشان فرستاده شده وارد می‌شوند.', newCode: 'ساختن لینک خانوادهٔ جدید', familyLink: 'لینک خانواده', copy: 'کپی لینک', changeCode: 'تغییر لینک', needName: 'اول نام خود را بنویسید',
+  useJoin: 'ورود', usePaste: 'لینک را اینجا بچسبانید', useBad: 'این لینک خانواده نیست', goBack: 'باز کردن لینک قبلی من',
+  off: 'در حال اتصال…', alone: 'فعلاً کسی اینجا نیست', here: 'اینجاست', sOut: 'در حال زنگ زدن…', noAnswer: 'کسی پاسخ نداد', declined: 'تماس را رد کرد', missed: 'تماس بی‌پاسخ', elsewhere: 'شخص دیگری پاسخ داد',
+  board: 'پیام‌ها', write: 'پیامی بگذارید…', send: 'فرستادن', remove: 'پاک کردن پیام', removeQ: 'این پیام برای همه پاک شود؟', noMsgs: 'هنوز پیامی نیست', waiting: 'در انتظار ارسال', sent: 'ارسال شد', tried: 'تماس تصویری بی‌پاسخ', isNew: 'تازه', storesOff: 'صندوق پیام در دسترس نیست. پیام‌ها روی همین گوشی منتظر می‌مانند.',
+  backup: 'روش پشتیبان: تماس با لینک', linkBtn: 'ساختن لینک تماس',
+  how1: 'لینک تماس را با هر پیام‌رسانی بفرستید.', how2: 'طرف مقابل آن را در کروم باز می‌کند، پاسخ می‌دهد و لینک پاسخ را برایتان می‌فرستد.', how3: 'پاسخ را اینجا بچسبانید تا تماس وصل شود.',
+  answer: 'پاسخ', decline: 'رد تماس', cancel: 'لغو', hang: 'پایان', mute: 'بی‌صدا', camera: 'دوربین', flip: 'چرخش', family: 'خانواده',
+  sMic: 'لطفاً اجازهٔ میکروفون بدهید', sMake: 'در حال آماده‌سازی…', sLink: 'منتظر پاسخ', sIn: 'می‌خواهد با شما تماس بگیرد', sWait: 'منتظر وصل شدن تماس', sConn: 'در حال اتصال…', sLive: 'وصل شد', weak: 'اتصال ضعیف', mb: 'مگابایت',
+  info: 'افراد و لینک', you: 'شما', inCall: 'در این تماس', busy: 'در تماس', online: 'آنلاین',
+  waitStep: 'اگر کسی اینجا نیست، لینک خانواده را دوباره بفرستید و همین‌جا منتظر بمانید. هر کس آن را باز کند، تماس برایش زنگ می‌خورد.',
+  callStep: '۱. این لینک را بفرستید و این صفحه را باز نگه دارید.', step2: '۲. پاسخی را که می‌گیرید کپی کنید و اینجا بچسبانید.', paste: 'چسباندن پاسخ', replyBox: 'لینک پاسخ',
+  replyStep: 'پاسخ را برای تماس‌گیرنده بفرستید و به این صفحه برگردید. تماس خودش وصل می‌شود.',
+  wrongReply: 'این پاسخ برای این تماس نیست', noPaste: 'پاسخ را در کادر بچسبانید', handed: 'پاسخ رسید. به صفحهٔ تماس برگردید.', noCall: 'تماسی در این مرورگر منتظر پاسخ نیست. پاسخ را کپی کنید و در صفحهٔ تماس بچسبانید.', badLink: 'لینک درست نیست یا کامل کپی نشده است', copied: 'کپی شد. آن را در پیام‌رسان بچسبانید.',
+  noMic: 'میکروفون در دسترس نیست', noCam: 'دوربین در دسترس نیست', ended: 'تماس پایان یافت', failed: 'تماس مستقیم وصل نشد. وقتی هر دو طرف به وای‌فای وصل هستند دوباره امتحان کنید.', old: 'لطفاً کروم را به‌روز کنید یا لینک را در کروم باز کنید.'
 };
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gap.' + k)) ?? d; } catch { return d; } }, set(k, v) { localStorage.setItem('gap.' + k, JSON.stringify(v)); } };
 let lock = null, bell = null;
 const t = k => T[k];
+const num = (n, o) => n.toLocaleString('fa-IR', o);
 const page = () => location.origin + location.pathname;
 
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 6000); }
@@ -51,7 +52,7 @@ function show() {
 }
 call.on = show;
 call.note = (k, who) => toast((who ? who + ' ' : '') + t(k));
-call.stats = x => { $('stats').textContent = Math.floor(x.sec / 60) + ':' + String(Math.floor(x.sec % 60)).padStart(2, '0') + ' · ' + x.mb.toFixed(1) + ' MB' + (x.bad ? ' · ' + t('weak') : ''); };
+call.stats = x => { $('stats').textContent = num(Math.floor(x.sec / 60)) + ':' + num(Math.floor(x.sec % 60), { minimumIntegerDigits: 2 }) + ' · ' + num(x.mb, { maximumFractionDigits: 1 }) + ' ' + t('mb') + (x.bad ? ' · ' + t('weak') : ''); };
 function sound(s) {
   const kind = s === 'in' ? 'in' : ''; if (sound.k === kind) return; sound.k = kind;
   clearInterval(bell); navigator.vibrate?.(0); if (!kind) return;
@@ -76,11 +77,13 @@ async function wake(on) {
 
 // ---- Calling inside the family
 const isFamily = s => /^[\w-]{22}$/.test(s);
-let family = isFamily(store.get('code', '')) ? store.get('code') : '', carried = '', carryT, ringT, rang = 0;
+let family = isFamily(store.get('code', '')) ? store.get('code') : '', links = store.get('links', [family, store.get('before', '')]).filter(isFamily), carried = '', carryT, ringT, rang = 0;
 function showRoom() {
-  const on = meet.online(); $('join').hidden = !!family; $('room').hidden = !family; $('goBack').hidden = !isFamily(store.get('before', '')); $('familyLink').value = family && page() + '#r=' + family;
+  const on = meet.online(); $('join').hidden = !!family; $('room').hidden = !family; $('goBack').hidden = !links[1]; $('familyLink').value = family && page() + '#r=' + family;
   $('callBtn').disabled = !meet.ready();
-  $('state').textContent = !meet.ready() ? t('off') : on.length ? on.map(p => (p.name || t('family')) + (p.busy ? ' (' + t('busy') + ')' : '')).join(', ') + ' ' + t('here') : t('alone');
+  const place = $(me.name ? 'linkBox' : 'board'); // the name is asked for under the messages, and once known it is folded away with the link
+  if ($('nameBox').parentNode !== place && document.activeElement !== $('name')) place.append($('nameBox'));
+  $('state').textContent = !meet.ready() ? t('off') : on.length ? on.map(p => (p.name || t('family')) + (p.busy ? ' (' + t('busy') + ')' : '')).join('، ') + ' ' + t('here') : t('alone');
 }
 function showPeople() {
   const busy = call.st === 'live' || call.st === 'conn', row = (name, note) => {
@@ -91,7 +94,7 @@ function showPeople() {
 }
 meet.change = () => { showRoom(); showPeople(); };
 function enter(c) {
-  if (family && family !== c) store.set('before', family); // so a link replaced by mistake can be restored
+  if (c) store.set('links', links = [c, ...links.filter(x => x !== c)].slice(0, 5)); // so a link replaced by mistake can be restored
   family = c; store.set('code', c); myName(); showRoom();
   if (c) { meet.join(c, me).catch(console.error); board.start(c).catch(console.error); } else { meet.leave(); board.stop(); }
 }
@@ -133,7 +136,7 @@ function showBoard() {
     const li = document.createElement('li'), b = document.createElement('b'), x = document.createElement('button'), p = document.createElement('p'), s = document.createElement('small'), mine = m.from === me.dev;
     const fresh = !mine && ev?.created_at > seen; li.className = fresh ? 'new' : '';
     b.dir = p.dir = 'auto'; b.textContent = m.name || t('family'); p.textContent = m.t === 'missed' ? t('tried') : m.text;
-    s.textContent = new Date(m.ts * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (mine ? ' · ' + t(on.length ? 'sent' : 'waiting') : fresh ? ' · ' + t('isNew') : '');
+    s.textContent = new Date(m.ts * 1000).toLocaleString('fa-IR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (mine ? ' · ' + t(on.length ? 'sent' : 'waiting') : fresh ? ' · ' + t('isNew') : '');
     x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', t('remove')); x.onclick = () => { if (confirm(t('removeQ'))) board.remove(m.id); };
     li.append(b, x, p, s); return li;
   }));
@@ -142,23 +145,23 @@ function showBoard() {
   if (!document.hidden) store.set('seen', Math.max(store.get('seen', 0), ...all.map(x => x.ev?.created_at || 0)));
 }
 board.change = showBoard;
-$('write').onsubmit = e => { e.preventDefault(); const text = $('text').value.trim(); if (!text) return; if (!board.post({ t: 'msg', from: me.dev, name: myName(), text })) return; $('text').value = ''; $('msgs').scrollTop = 1e9; };
+$('write').onsubmit = e => { e.preventDefault(); const text = $('text').value.trim(); if (!text || !named()) return; if (!board.post({ t: 'msg', from: me.dev, name: myName(), text })) return; $('text').value = ''; $('msgs').scrollTop = 1e9; };
 // A call nobody answered leaves a note, unless it was cancelled right away.
 const missed = () => { if (Date.now() - rang > 10000) board.post({ t: 'missed', from: me.dev, name: me.name }); };
 
 // ---- Buttons
 const me = { dev: store.get('me') || b64u(crypto.getRandomValues(new Uint8Array(9))), name: '' }; store.set('me', me.dev);
 const myName = () => { const n = $('name').value.trim(); store.set('name', n); me.name = n; return n; };
-$('name').onchange = () => { myName(); meet.send({ t: 'hi' }); };
-$('newCode').onclick = () => { if (named()) enter(b64u(crypto.getRandomValues(new Uint8Array(16)))); };
+$('name').onchange = () => { myName(); meet.send({ t: 'hi' }); }; $('name').onblur = showRoom;
+$('newCode').onclick = () => enter(b64u(crypto.getRandomValues(new Uint8Array(16))));
 const named = () => { if ($('name').value.trim()) return true; toast(t('needName')); $('name').focus(); return false; };
 $('useForm').onsubmit = e => {
-  e.preventDefault(); if (!named()) return; const s = $('useInput').value.trim(), c = s.match(/#r=([\w-]{22})(?![\w-])/)?.[1] || s;
+  e.preventDefault(); const s = $('useInput').value.trim(), c = s.match(/#r=([\w-]{22})(?![\w-])/)?.[1] || s;
   if (!isFamily(c)) { toast(t('useBad')); return; }
   $('useInput').value = ''; enter(c);
 };
-$('goBack').onclick = () => { if (named()) enter(store.get('before')); };
-$('changeCode').onclick = () => { $('linkBox').open = false; enter(''); scrollTo(0, 0); }; // back to the first page
+$('goBack').onclick = () => enter(links[1]);
+$('changeCode').onclick = () => { $('linkBox').open = false; enter(''); $('useInput').value = page() + '#r=' + links[0]; scrollTo(0, 0); }; // back to the first page
 $('callBtn').onclick = () => call.start(myName(), true).catch(e => { console.error(e); call.close('failed'); });
 $('linkBtn').onclick = () => call.start(myName()).catch(e => { console.error(e); call.close('failed'); });
 $('yes').onclick = () => call.accept(myName()).catch(e => { console.error(e); call.close('failed'); });
@@ -215,9 +218,8 @@ function start() {
     start.sw = true; sw.register('sw.js').catch(console.warn);
     if (sw.controller) sw.addEventListener('controllerchange', () => { if (call.st === 'idle') location.reload(); }); // a new version takes over at once
   }
-  const next = kind === 'r' && isFamily(s) && (!family || family === s || confirm(t('switchQ'))) ? s : family;
-  me.name = $('name').value; if (next && me.name) enter(next);
-  else { family = ''; showRoom(); if (next) { $('useInput').value = page() + '#r=' + next; $('name').focus(); } } // ask for the name once, then join
+  const next = kind === 'r' && isFamily(s) ? s : family; // a link always leads straight inside
+  me.name = $('name').value; if (next) enter(next); else { if (links[0]) $('useInput').value = page() + '#r=' + links[0]; showRoom(); }
   if (kind === 'r' && !isFamily(s)) toast(t('badLink'));
   if (!kind || kind === 'r') return;
   const c = code.unpack(s);

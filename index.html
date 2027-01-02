@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
@@ -9,14 +9,13 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="app.css">
-<title>Gap</title>
+<title>گپ</title>
 </head>
 <body>
 <main id="home" hidden>
   <h1 data-t="app"></h1>
   <p id="intro" data-t="intro"></p>
   <section id="join">
-    <label><span data-t="name"></span><input id="name" maxlength="30" autocomplete="given-name"></label>
     <form id="useForm">
       <label><span data-t="familyLink"></span><input id="useInput" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <button class="main" data-t="useJoin"></button>
@@ -33,6 +32,7 @@
       <ol id="msgs" aria-live="polite"></ol>
       <form id="write"><textarea id="text" rows="1" maxlength="1000" dir="auto"></textarea><button class="main" data-t="send"></button></form>
       <small id="stores" role="status"></small>
+      <label id="nameBox"><span data-t="name"></span><input id="name" form="write" maxlength="30" autocomplete="given-name"></label>
     </section>
     <details id="linkBox">
       <summary data-t="familyLink"></summary>
